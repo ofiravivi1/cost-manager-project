@@ -1,0 +1,17 @@
+# Netlify deployment settings for Cost Manager
+
+[build]
+  # Command that builds the site
+  command = "npm run build"
+  # Folder that holds the finished site files
+  publish = "dist"
+
+[build.environment]
+  # Vite 8 needs Node 20.19+ or 22.12+
+  NODE_VERSION = "22"
+
+# Send every address to index.html so React can show the right page
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
