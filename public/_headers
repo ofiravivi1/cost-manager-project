@@ -1,0 +1,6 @@
+# Netlify response headers for Cost Manager
+# Let any website read the exchange rates file with fetch (CORS)
+/rates.json
+  Access-Control-Allow-Origin: *
+  Content-Type: application/json; charset=utf-8
+  Cache-Control: no-cache
