@@ -14,7 +14,7 @@ import Typography from '@mui/material/Typography';
 function SettingsPage() {
   // Temporary content until the screen is built
   return (
-    <Typography variant="h4" component="h1">
+    <Typography variant='h4' component='h1'>
       Settings
     </Typography>
   );

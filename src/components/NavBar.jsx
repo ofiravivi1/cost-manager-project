@@ -21,14 +21,17 @@ import Box from '@mui/material/Box';
  */
 function NavBar({ pages, currentPageId, onSelectPage }) {
   return (
-    <AppBar position="static">
+    <AppBar position='static'>
       <Toolbar>
         {/* The application name on the left side of the bar */}
-        <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
+        <Typography variant='h6' component='div' sx={{ flexGrow: 1 }}>
           Cost Manager
         </Typography>
         {/* One button for every screen, in the order of the array */}
-        <Box component="nav" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+        <Box
+          component='nav'
+          sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}
+        >
           {pages.map((page) => {
             // True when this button belongs to the screen shown now
             const isSelected = page.id === currentPageId;
@@ -36,7 +39,7 @@ function NavBar({ pages, currentPageId, onSelectPage }) {
             return (
               <Button
                 key={page.id}
-                color="inherit"
+                color='inherit'
                 variant={isSelected ? 'outlined' : 'text'}
                 aria-current={isSelected ? 'page' : undefined}
                 onClick={() => onSelectPage(page.id)}

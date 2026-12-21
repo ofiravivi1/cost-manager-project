@@ -47,7 +47,7 @@ function App() {
         onSelectPage={setCurrentPageId}
       />
       {/* The selected screen is drawn inside a centered container */}
-      <Container maxWidth="md" sx={{ py: 4 }}>
+      <Container maxWidth='md' sx={{ py: 4 }}>
         <CurrentPageComponent />
       </Container>
     </>
