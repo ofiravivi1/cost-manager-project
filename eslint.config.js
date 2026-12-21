@@ -36,7 +36,7 @@ export default defineConfig([
       // Single quotes also in JSX attributes, like variant='h6'
       'jsx-quotes': ['error', 'prefer-single'],
       // Lines must fit in the submission PDF without breaking
-      'max-len': ['error', { code: 80, ignoreUrls: true }],
+      'max-len': ['error', { code: 80 }],
     },
   },
 ]);

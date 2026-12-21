@@ -13,7 +13,8 @@
 export const currencies = ['USD', 'ILS', 'GBP', 'EURO'];
 
 // The default URL of the exchange rates JSON file we deployed on Netlify
-export const defaultRatesUrl = 'https://cost-manager-project.netlify.app/rates.json';
+export const defaultRatesUrl =
+  'https://cost-manager-project.netlify.app/rates.json';
 
 // The localStorage key that holds the rates URL the user chose in the settings
 export const ratesUrlStorageKey = 'costManagerRatesUrl';
