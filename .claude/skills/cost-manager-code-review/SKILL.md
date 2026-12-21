@@ -37,7 +37,7 @@ Check each line:
 - Every stored cost keeps its original currency.
 - Currencies exactly: USD, ILS, GBP, EURO.
 - `getReport(currency, year, month)`: without year and month it uses the current month; each cost keeps its own currency in the report; only the total is converted to the chosen currency.
-- Rates come via `fetch` from our JSON (https://cost-manager-project.netlify.app/rates.json) or the URL saved in Settings; format `{"USD":1,"GBP":..,"EURO":..,"ILS":..}`. Use `fetchRates()` then `db.setExchangeRates(rates)` before reports and charts.
+- Rates come via `fetch` from our JSON (https://cost-manager-project.netlify.app/rates.json) or the URL saved in Settings; format `{"USD":1,"GBP":..,"EURO":..,"ILS":..}`. Before reports and charts: `const database = db.openCostsDB('costsdb', 1);` then `const rates = await fetchRates();` then `database.setExchangeRates(rates);` (setExchangeRates is on the opened database, not on `db`).
 - The app must get rates from the server even when no URL was entered in Settings.
 - Screens: add cost, monthly report in a chosen currency, pie chart by category for a chosen month and year, bar chart for the 12 months of a chosen year, settings.
 - Both charts are shown in the currency the user chooses.
