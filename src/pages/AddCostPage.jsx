@@ -23,8 +23,8 @@ const categorySuggestions = [
   'Education', 'Entertainment', 'Shopping', 'Other'
 ];
 
-// A sum is digits with up to 2 digits after the point, like 12 or 9.99
-const sumPattern = /^\d+(\.\d{1,2})?$/;
+// A sum has up to 2 digits after the point, like 12, 9.99 or .5
+const sumPattern = /^(\d+(\.\d{0,2})?|\.\d{1,2})$/;
 
 // The values of an empty form (the currency starts as USD)
 const emptyForm = {
@@ -42,8 +42,12 @@ const emptyForm = {
  * Returns: an error message, or an empty string when the form is valid.
  */
 function validateForm(form) {
-  // The form gives text, so check its shape first (at most 2 decimals)
   const sumText = form.sum.trim();
+  // An empty sum gets its own, clearer message
+  if (sumText === '') {
+    return 'Please enter a sum.';
+  }
+  // The form gives text, so check its shape first (at most 2 decimals)
   if (!sumPattern.test(sumText)) {
     return 'Please enter a sum with up to 2 digits after the point.';
   }
@@ -59,6 +63,21 @@ function validateForm(form) {
     return 'Please enter a description.';
   }
   return '';
+}
+
+/*
+ * normalizeCategory
+ * Writes every category in the same way: first letter upper case and
+ * the rest lower case. So 'FOOD', 'food' and 'Food' all become 'Food',
+ * and the charts show one category instead of three.
+ * Parameters: categoryText - the category the user typed or chose.
+ * Returns: the category in its uniform spelling.
+ */
+function normalizeCategory(categoryText) {
+  const trimmedText = categoryText.trim();
+  // Upper case for the first letter, lower case for all the others
+  const firstLetter = trimmedText.charAt(0).toUpperCase();
+  return `${firstLetter}${trimmedText.slice(1).toLowerCase()}`;
 }
 
 /*
@@ -107,7 +126,7 @@ function AddCostPage() {
       const addedCost = database.addCost({
         sum: Number(form.sum),
         currency: form.currency,
-        category: form.category.trim(),
+        category: normalizeCategory(form.category),
         description: form.description.trim()
       });
       const sumText = `${String(addedCost.sum)} ${addedCost.currency}`;
@@ -125,7 +144,7 @@ function AddCostPage() {
         <Typography variant='h4' component='h1'>
           Add Cost
         </Typography>
-        <Typography color='text.secondary'>
+        <Typography sx={{ color: 'text.secondary' }}>
           Enter a new cost item. Today&apos;s date is added automatically.
         </Typography>
       </div>
@@ -167,10 +186,15 @@ function AddCostPage() {
             </TextField>
           </Stack>
 
-          {/* freeSolo lets the user type a category that is not listed */}
+          {/* freeSolo lets the user type a category that is not listed.
+              Both the chosen value and the typed text come from the
+              state, so clearing the form clears the chosen category too */}
           <Autocomplete
             freeSolo
             options={categorySuggestions}
+            value={form.category === '' ? null : form.category}
+            onChange={(event, newCategory) =>
+              updateField('category', newCategory ?? '')}
             inputValue={form.category}
             onInputChange={(event, newText) =>
               updateField('category', newText)}
