@@ -15,10 +15,7 @@ import Button from '@mui/material/Button';
 import Alert from '@mui/material/Alert';
 import { db } from '../db.js';
 import { currencies } from '../rates.js';
-
-// The name and version of the database the application works with
-const databaseName = 'costsdb';
-const databaseVersion = 1;
+import { databaseName, databaseVersion } from '../dbSettings.js';
 
 // Category suggestions; the user can also type any other category
 const categorySuggestions = [
