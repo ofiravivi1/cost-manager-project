@@ -28,7 +28,7 @@ export async function openWithLatestRates() {
   } catch (error) {
     // Without the server, the saved rates still work
     ratesWarning =
-      `${error.message}. The total uses the last saved exchange rates.`;
+      `${error.message}. The last saved exchange rates are used.`;
   }
   return { database: database, ratesWarning: ratesWarning };
 }
