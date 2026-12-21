@@ -53,6 +53,7 @@
   }
 
   /*
+   * validateCost
    * Validates a cost item that comes from the outside (the user or a test)
    * and returns a clean copy with only the four expected properties.
    * Checking the data here, at the entry point, means the rest of the
@@ -112,6 +113,7 @@
   }
 
   /*
+   * convertSum
    * Converts a sum from one currency to another.
    * Every rate says how much of a currency equals 1 USD, so we first
    * divide by the source rate (getting USD) and then multiply by the
@@ -155,11 +157,28 @@
   }
 
   /*
+   * validateRecord
+   * Checks that a stored database record has a list of cost items and
+   * valid exchange rates.
+   * Parameters: record - the record that was read from Local Storage.
+   * Returns: nothing.
+   * Throws: an Error when a part of the record is missing or not valid.
+   */
+  function validateRecord(record) {
+    // The record must be an object that holds an array of cost items
+    if (typeof record !== 'object' || record === null ||
+        !Array.isArray(record.costs)) {
+      throw new Error('The list of cost items is missing');
+    }
+    validateExchangeRates(record.exchangeRates);
+  }
+
+  /*
    * readRecord
    * Reads a database record from Local Storage.
    * Parameters: storageKey - the Local Storage key of the database.
    * Returns: the record object, or null when it does not exist.
-   * Throws: an Error when the stored text is not valid JSON.
+   * Throws: an Error when the stored text is not a valid database record.
    */
   function readRecord(storageKey) {
     const storedText = globalObject.localStorage.getItem(storageKey);
@@ -167,12 +186,32 @@
     if (storedText === null) {
       return null;
     }
-    // Stored data that cannot be parsed is reported as an error
+    // Stored data that cannot be used is reported as an error
     try {
-      return JSON.parse(storedText);
+      const record = JSON.parse(storedText);
+      // Make sure the costs and the rates are really there
+      validateRecord(record);
+      return record;
     } catch (error) {
       throw new Error('The stored data is corrupted', { cause: error });
     }
+  }
+
+  /*
+   * readExistingRecord
+   * Reads the record of a database that was already opened. The record can
+   * be missing if the user cleared the browser's data in the meantime.
+   * Parameters: storageKey - the Local Storage key of the database.
+   * Returns: the record object.
+   * Throws: an Error when the record does not exist anymore.
+   */
+  function readExistingRecord(storageKey) {
+    const record = readRecord(storageKey);
+    // Explain the problem instead of failing later with an unclear error
+    if (record === null) {
+      throw new Error('The database was deleted, please open it again');
+    }
+    return record;
   }
 
   /*
@@ -201,6 +240,7 @@
   }
 
   /*
+   * CostsDatabase
    * Represents one opened database. The object keeps only the database
    * name, version and storage key; the data itself always lives in
    * Local Storage, so every method reads the latest saved state.
@@ -224,7 +264,7 @@
   CostsDatabase.prototype.addCost =
     function (cost) {
       const cleanCost = validateCost(cost);
-      const record = readRecord(this.storageKey);
+      const record = readExistingRecord(this.storageKey);
       // The date of every cost item is the date on which it was added
       const storedCost = { ...cleanCost, date: getCurrentDate() };
       record.costs.push(storedCost);
@@ -234,6 +274,7 @@
     };
 
   /*
+   * getReport
    * Builds a detailed report for one month in one currency.
    * When the year and the month are not passed, the report is built for
    * the current month. Every cost item keeps its original currency in
@@ -251,15 +292,16 @@
       // Use the current year and month for values that were not passed
       const reportYear = year === undefined ? today.year : Number(year);
       const reportMonth = month === undefined ? today.month : Number(month);
-      if (!Number.isInteger(reportYear)) {
-        throw new Error('The year must be a whole number');
+      // An empty year becomes 0, so 0 is rejected as well
+      if (!Number.isInteger(reportYear) || reportYear < 1) {
+        throw new Error('The year must be a positive whole number');
       }
       // Months are numbered 1 (January) to 12 (December)
       if (!Number.isInteger(reportMonth) || reportMonth < 1 ||
           reportMonth > 12) {
         throw new Error('The month must be a whole number from 1 to 12');
       }
-      const record = readRecord(this.storageKey);
+      const record = readExistingRecord(this.storageKey);
       // Keep only the cost items of the requested month
       const monthCosts = record.costs.filter(
         (cost) => cost.date.year === reportYear &&
@@ -300,7 +342,7 @@
   CostsDatabase.prototype.setExchangeRates =
     function (rates) {
       validateExchangeRates(rates);
-      const record = readRecord(this.storageKey);
+      const record = readExistingRecord(this.storageKey);
       // Keep only the four supported currencies
       record.exchangeRates = {
         USD: rates.USD,
@@ -308,6 +350,7 @@
         GBP: rates.GBP,
         EURO: rates.EURO
       };
+      // Save the new rates so the next reports use them
       writeRecord(this.storageKey, record);
     };
 
@@ -319,11 +362,12 @@
    */
   CostsDatabase.prototype.getExchangeRates =
     function () {
-      const record = readRecord(this.storageKey);
+      const record = readExistingRecord(this.storageKey);
       return { ...record.exchangeRates };
     };
 
   /*
+   * openCostsDB
    * Opens a database (and creates it if it does not exist yet) and
    * returns an object that represents it. When the database exists with
    * an older version number, the stored version is updated.
@@ -346,6 +390,7 @@
     if (record === null) {
       writeRecord(database.storageKey, createEmptyRecord(databaseVersion));
     } else if (record.version < databaseVersion) {
+      // The database exists with an older version, so update its version
       record.version = databaseVersion;
       writeRecord(database.storageKey, record);
     }
