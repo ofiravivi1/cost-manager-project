@@ -176,6 +176,23 @@ function readRecord(storageKey) {
 }
 
 /*
+ * readExistingRecord
+ * Reads the record of a database that was already opened. The record can
+ * be missing if the user cleared the browser's data in the meantime.
+ * Parameters: storageKey - the Local Storage key of the database.
+ * Returns: the record object.
+ * Throws: an Error when the record does not exist anymore.
+ */
+function readExistingRecord(storageKey) {
+  const record = readRecord(storageKey);
+  // Explain the problem instead of failing later with an unclear error
+  if (record === null) {
+    throw new Error('The database was deleted, please open it again');
+  }
+  return record;
+}
+
+/*
  * writeRecord
  * Writes a database record to Local Storage as JSON text.
  * Parameters: storageKey - the Local Storage key of the database.
@@ -224,7 +241,7 @@ function CostsDatabase(databaseName, databaseVersion) {
 CostsDatabase.prototype.addCost =
   function (cost) {
     const cleanCost = validateCost(cost);
-    const record = readRecord(this.storageKey);
+    const record = readExistingRecord(this.storageKey);
     // The date of every cost item is the date on which it was added
     const storedCost = { ...cleanCost, date: getCurrentDate() };
     record.costs.push(storedCost);
@@ -251,15 +268,16 @@ CostsDatabase.prototype.getReport =
     // Use the current year and month for values that were not passed
     const reportYear = year === undefined ? today.year : Number(year);
     const reportMonth = month === undefined ? today.month : Number(month);
-    if (!Number.isInteger(reportYear)) {
-      throw new Error('The year must be a whole number');
+    // An empty year becomes 0, so 0 is rejected as well
+    if (!Number.isInteger(reportYear) || reportYear < 1) {
+      throw new Error('The year must be a positive whole number');
     }
     // Months are numbered 1 (January) to 12 (December)
     if (!Number.isInteger(reportMonth) || reportMonth < 1 ||
         reportMonth > 12) {
       throw new Error('The month must be a whole number from 1 to 12');
     }
-    const record = readRecord(this.storageKey);
+    const record = readExistingRecord(this.storageKey);
     // Keep only the cost items of the requested month
     const monthCosts = record.costs.filter(
       (cost) => cost.date.year === reportYear &&
@@ -300,7 +318,7 @@ CostsDatabase.prototype.getReport =
 CostsDatabase.prototype.setExchangeRates =
   function (rates) {
     validateExchangeRates(rates);
-    const record = readRecord(this.storageKey);
+    const record = readExistingRecord(this.storageKey);
     // Keep only the four supported currencies
     record.exchangeRates = {
       USD: rates.USD,
@@ -308,6 +326,7 @@ CostsDatabase.prototype.setExchangeRates =
       GBP: rates.GBP,
       EURO: rates.EURO
     };
+    // Save the new rates so the next reports use them
     writeRecord(this.storageKey, record);
   };
 
@@ -319,7 +338,7 @@ CostsDatabase.prototype.setExchangeRates =
  */
 CostsDatabase.prototype.getExchangeRates =
   function () {
-    const record = readRecord(this.storageKey);
+    const record = readExistingRecord(this.storageKey);
     return { ...record.exchangeRates };
   };
 
@@ -346,6 +365,7 @@ export function openCostsDB(databaseName, databaseVersion) {
   if (record === null) {
     writeRecord(database.storageKey, createEmptyRecord(databaseVersion));
   } else if (record.version < databaseVersion) {
+    // The database exists with an older version, so update its version
     record.version = databaseVersion;
     writeRecord(database.storageKey, record);
   }
