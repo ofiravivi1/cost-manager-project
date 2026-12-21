@@ -14,10 +14,11 @@ import MenuItem from '@mui/material/MenuItem';
 import Autocomplete from '@mui/material/Autocomplete';
 import Button from '@mui/material/Button';
 import Alert from '@mui/material/Alert';
-// Our own database, currency list and database settings
+// Our own database, currency list, settings and money format
 import { db } from '../db.js';
 import { currencies } from '../rates.js';
 import { databaseName, databaseVersion } from '../dbSettings.js';
+import { formatMoney } from '../formatMoney.js';
 
 // Category suggestions; the user can also type any other category
 const categorySuggestions = [
@@ -135,7 +136,7 @@ function AddCostPage() {
         description: form.description.trim()
       });
       // Two digits after the point, like the report (12.50 USD)
-      const sumText = `${addedCost.sum.toFixed(2)} ${addedCost.currency}`;
+      const sumText = formatMoney(addedCost.sum, addedCost.currency);
       setMessage({ severity: 'success', text: `Cost added: ${sumText}` });
       // Clear the form, but keep the chosen currency for the next cost
       setForm({ ...emptyForm, currency: form.currency });
