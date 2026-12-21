@@ -11,24 +11,15 @@ import MenuItem from '@mui/material/MenuItem';
 import Paper from '@mui/material/Paper';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-// Our own table, database and exchange rates modules
+// Our own table, month names, currencies and database helper
 import ReportTable from '../components/ReportTable.jsx';
-import { db } from '../db.js';
-import { currencies, fetchRates } from '../rates.js';
-import { databaseName, databaseVersion } from '../dbSettings.js';
-
-// The names of the months; January is first, so month 1 is at index 0
-const monthNames = [
-  'January', 'February', 'March', 'April', 'May', 'June', 'July',
-  'August', 'September', 'October', 'November', 'December'
-];
+import { monthNames } from '../monthNames.js';
+import { openWithLatestRates } from '../openWithLatestRates.js';
+import { currencies } from '../rates.js';
 
 /*
  * loadReport
- * Gets the latest exchange rates from the server, saves them in the
- * database and builds the report with them. When the rates cannot be
- * loaded, the report is built with the last rates saved in the database,
- * and a warning explains it.
+ * Builds the report with the latest exchange rates.
  * Parameters: currency - the currency of the total (for example 'USD').
  *             year - the year of the report (number).
  *             month - the month of the report (1-12).
@@ -37,18 +28,7 @@ const monthNames = [
  * Throws: an Error when the year or the stored data are bad.
  */
 async function loadReport(currency, year, month) {
-  const database = db.openCostsDB(databaseName, databaseVersion);
-  let ratesWarning = '';
-
-  // The total should use the server's rates, so they are updated first
-  try {
-    const rates = await fetchRates();
-    database.setExchangeRates(rates);
-  } catch (error) {
-    // Without the server, the report still works with the saved rates
-    ratesWarning =
-      `${error.message}. The total uses the last saved exchange rates.`;
-  }
+  const { database, ratesWarning } = await openWithLatestRates();
   return {
     report: database.getReport(currency, year, month),
     ratesWarning: ratesWarning
