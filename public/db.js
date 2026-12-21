@@ -18,20 +18,37 @@
   // Prefix for the Local Storage key of every database
   const storageKeyPrefix = 'costs-db-';
 
-  // Checks whether a currency symbol is one of the supported currencies
+  /*
+   * isSupportedCurrency
+   * Checks whether a currency symbol is one of the supported currencies.
+   * Parameters: currency - the currency symbol to check (for example 'ILS').
+   * Returns: true if the currency is supported, otherwise false.
+   */
   function isSupportedCurrency(currency) {
     return supportedCurrencies.includes(currency);
   }
 
-  // Checks whether a value is a string with at least one visible character
-  function isNonEmptyString(value) {
-    return typeof value === 'string' && value.trim() !== '';
+  /*
+   * isNonEmptyString
+   * Checks whether an input is a string with at least one visible character.
+   * Parameters: input - the input to check (for example, a category).
+   * Returns: true if the input is a non-empty string, otherwise false.
+   */
+  function isNonEmptyString(input) {
+    return typeof input === 'string' && input.trim() !== '';
   }
 
-  // Throws an error when the currency is not supported
+  /*
+   * validateCurrency
+   * Makes sure a currency symbol is one of the supported currencies.
+   * Parameters: currency - the currency symbol to check.
+   * Returns: nothing.
+   * Throws: an Error when the currency is not supported.
+   */
   function validateCurrency(currency) {
+    // Stop here when the currency is not one of the four we support
     if (!isSupportedCurrency(currency)) {
-      throw new Error(`Unsupported currency: ${currency}`);
+      throw new Error(`Unsupported currency: ${String(currency)}`);
     }
   }
 
@@ -40,6 +57,10 @@
    * and returns a clean copy with only the four expected properties.
    * Checking the data here, at the entry point, means the rest of the
    * library can trust that every stored cost item has the right types.
+   * Parameters: cost - an object with sum, currency, category and
+   *             description.
+   * Returns: a new cost object with the four checked properties.
+   * Throws: an Error that explains which property is not valid.
    */
   function validateCost(cost) {
     // The cost item must be a plain object
@@ -69,7 +90,14 @@
     };
   }
 
-  // Checks that a rates object holds a positive number for each currency
+  /*
+   * validateExchangeRates
+   * Checks that a rates object holds a positive number for each
+   * supported currency.
+   * Parameters: rates - the exchange rates object to check.
+   * Returns: nothing.
+   * Throws: an Error when the object or one of its rates is not valid.
+   */
   function validateExchangeRates(rates) {
     if (typeof rates !== 'object' || rates === null) {
       throw new Error('The exchange rates must be an object');
@@ -88,18 +116,34 @@
    * Every rate says how much of a currency equals 1 USD, so we first
    * divide by the source rate (getting USD) and then multiply by the
    * target rate. For example, with GBP 0.75, 120 GBP = 160 USD.
+   * Parameters: sum - the amount of money to convert.
+   *             fromCurrency - the currency of the sum.
+   *             toCurrency - the currency to convert to.
+   *             rates - a valid exchange rates object.
+   * Returns: the converted sum as a number (not rounded).
    */
   function convertSum(sum, fromCurrency, toCurrency, rates) {
     const sumInUsd = sum / rates[fromCurrency];
     return sumInUsd * rates[toCurrency];
   }
 
-  // Rounds a number to two digits after the decimal point
-  function roundToCents(value) {
-    return Math.round(value * 100) / 100;
+  /*
+   * roundToCents
+   * Rounds an amount of money to two digits after the decimal point.
+   * Parameters: amount - the number to round.
+   * Returns: the rounded number.
+   */
+  function roundToCents(amount) {
+    // Move the point two places, round, and move it back
+    return Math.round(amount * 100) / 100;
   }
 
-  // Returns today's date split into year, month (1-12) and day
+  /*
+   * getCurrentDate
+   * Returns today's date split into its parts.
+   * Parameters: none.
+   * Returns: an object with year, month (1-12) and day.
+   */
   function getCurrentDate() {
     const now = new Date();
     // JavaScript counts months from 0, so we add 1 to get 1-12
@@ -110,26 +154,44 @@
     };
   }
 
-  // Reads a database record from Local Storage (null when it does not exist)
+  /*
+   * readRecord
+   * Reads a database record from Local Storage.
+   * Parameters: storageKey - the Local Storage key of the database.
+   * Returns: the record object, or null when it does not exist.
+   * Throws: an Error when the stored text is not valid JSON.
+   */
   function readRecord(storageKey) {
-    const text = globalObject.localStorage.getItem(storageKey);
-    if (text === null) {
+    const storedText = globalObject.localStorage.getItem(storageKey);
+    // A missing key means the database was never created
+    if (storedText === null) {
       return null;
     }
     // Stored data that cannot be parsed is reported as an error
     try {
-      return JSON.parse(text);
+      return JSON.parse(storedText);
     } catch (error) {
       throw new Error('The stored data is corrupted', { cause: error });
     }
   }
 
-  // Writes a database record to Local Storage as JSON text
+  /*
+   * writeRecord
+   * Writes a database record to Local Storage as JSON text.
+   * Parameters: storageKey - the Local Storage key of the database.
+   *             record - the record object to save.
+   * Returns: nothing.
+   */
   function writeRecord(storageKey, record) {
     globalObject.localStorage.setItem(storageKey, JSON.stringify(record));
   }
 
-  // Creates the record of a new, empty database
+  /*
+   * createEmptyRecord
+   * Creates the record of a new, empty database.
+   * Parameters: databaseVersion - the version number of the database.
+   * Returns: a record with the version, the default rates and no costs.
+   */
   function createEmptyRecord(databaseVersion) {
     return {
       version: databaseVersion,
@@ -142,6 +204,8 @@
    * Represents one opened database. The object keeps only the database
    * name, version and storage key; the data itself always lives in
    * Local Storage, so every method reads the latest saved state.
+   * Parameters: databaseName - the name of the database.
+   *             databaseVersion - the version number of the database.
    */
   function CostsDatabase(databaseName, databaseVersion) {
     this.name = databaseName;
@@ -149,7 +213,14 @@
     this.storageKey = `${storageKeyPrefix}${databaseName}`;
   }
 
-  // Adds a new cost item, dated today, and returns the item that was added
+  /*
+   * addCost
+   * Adds a new cost item to the database, dated today.
+   * Parameters: cost - an object with sum (number), currency (string),
+   *             category (string) and description (string).
+   * Returns: a new object with the four properties of the added item.
+   * Throws: an Error when the cost item is not valid.
+   */
   CostsDatabase.prototype.addCost =
     function (cost) {
       const cleanCost = validateCost(cost);
@@ -167,6 +238,11 @@
    * When the year and the month are not passed, the report is built for
    * the current month. Every cost item keeps its original currency in
    * the report, and only the total is converted to the requested currency.
+   * Parameters: currency - the currency of the total (for example 'USD').
+   *             year - optional, the year of the report.
+   *             month - optional, the month of the report (1-12).
+   * Returns: an object with year, month, costs and total.
+   * Throws: an Error when the currency, the year or the month is not valid.
    */
   CostsDatabase.prototype.getReport =
     function (currency, year, month) {
@@ -213,7 +289,14 @@
       };
     };
 
-  // Saves exchange rates (for example, rates fetched from the server)
+  /*
+   * setExchangeRates
+   * Saves exchange rates (for example, rates fetched from the server)
+   * so that later reports use them.
+   * Parameters: rates - an object with a positive rate for each currency.
+   * Returns: nothing.
+   * Throws: an Error when the rates are not valid.
+   */
   CostsDatabase.prototype.setExchangeRates =
     function (rates) {
       validateExchangeRates(rates);
@@ -228,7 +311,12 @@
       writeRecord(this.storageKey, record);
     };
 
-  // Returns a copy of the exchange rates the database currently uses
+  /*
+   * getExchangeRates
+   * Returns the exchange rates the database currently uses.
+   * Parameters: none.
+   * Returns: a copy of the exchange rates object.
+   */
   CostsDatabase.prototype.getExchangeRates =
     function () {
       const record = readRecord(this.storageKey);
@@ -239,6 +327,10 @@
    * Opens a database (and creates it if it does not exist yet) and
    * returns an object that represents it. When the database exists with
    * an older version number, the stored version is updated.
+   * Parameters: databaseName - the name of the database (string).
+   *             databaseVersion - the version number (positive integer).
+   * Returns: an object that represents the database.
+   * Throws: an Error when the name or the version is not valid.
    */
   function openCostsDB(databaseName, databaseVersion) {
     if (!isNonEmptyString(databaseName)) {

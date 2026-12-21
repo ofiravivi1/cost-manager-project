@@ -76,7 +76,8 @@ export function saveRatesUrl(url) {
  */
 export function validateRates(rawRates) {
   // The response must be a plain object (not null and not an array)
-  if (rawRates === null || typeof rawRates !== 'object' || Array.isArray(rawRates)) {
+  if (rawRates === null || typeof rawRates !== 'object' ||
+      Array.isArray(rawRates)) {
     throw new Error('The exchange rates must be a JSON object');
   }
 
@@ -91,7 +92,9 @@ export function validateRates(rawRates) {
 
     // A rate must be a real number greater than zero
     if (!Number.isFinite(rate) || rate <= 0) {
-      throw new Error(`The exchange rate for ${currency} is not a positive number`);
+      throw new Error(
+        `The exchange rate for ${currency} is not a positive number`
+      );
     }
     rates[currency] = rate;
   });
@@ -114,12 +117,16 @@ export async function fetchRates(url = getRatesUrl()) {
   try {
     response = await fetch(url);
   } catch (error) {
-    throw new Error(`Could not connect to the exchange rates URL: ${url}`, { cause: error });
+    throw new Error(
+      `Could not connect to the exchange rates URL: ${url}`,
+      { cause: error }
+    );
   }
 
   // The server must answer with a success status (200-299)
   if (!response.ok) {
-    throw new Error(`The exchange rates URL answered with status ${String(response.status)}`);
+    const status = String(response.status);
+    throw new Error(`The exchange rates URL answered with status ${status}`);
   }
 
   let rawRates;
@@ -128,7 +135,10 @@ export async function fetchRates(url = getRatesUrl()) {
   try {
     rawRates = await response.json();
   } catch (error) {
-    throw new Error('The exchange rates URL did not return valid JSON', { cause: error });
+    throw new Error(
+      'The exchange rates URL did not return valid JSON',
+      { cause: error }
+    );
   }
 
   return validateRates(rawRates);
@@ -171,7 +181,8 @@ export function convertAmount(sum, fromCurrency, toCurrency, rates) {
   const toRate = Number(rates[toCurrency]);
 
   // Both rates must be positive numbers to avoid dividing by zero
-  if (!Number.isFinite(fromRate) || fromRate <= 0 || !Number.isFinite(toRate) || toRate <= 0) {
+  if (!Number.isFinite(fromRate) || fromRate <= 0 ||
+      !Number.isFinite(toRate) || toRate <= 0) {
     throw new Error('The exchange rates are not valid');
   }
 
