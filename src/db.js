@@ -53,6 +53,7 @@ function validateCurrency(currency) {
 }
 
 /*
+ * validateCost
  * Validates a cost item that comes from the outside (the user or a test)
  * and returns a clean copy with only the four expected properties.
  * Checking the data here, at the entry point, means the rest of the
@@ -112,6 +113,7 @@ function validateExchangeRates(rates) {
 }
 
 /*
+ * convertSum
  * Converts a sum from one currency to another.
  * Every rate says how much of a currency equals 1 USD, so we first
  * divide by the source rate (getting USD) and then multiply by the
@@ -155,11 +157,28 @@ function getCurrentDate() {
 }
 
 /*
+ * validateRecord
+ * Checks that a stored database record has a list of cost items and
+ * valid exchange rates.
+ * Parameters: record - the record that was read from Local Storage.
+ * Returns: nothing.
+ * Throws: an Error when a part of the record is missing or not valid.
+ */
+function validateRecord(record) {
+  // The record must be an object that holds an array of cost items
+  if (typeof record !== 'object' || record === null ||
+      !Array.isArray(record.costs)) {
+    throw new Error('The list of cost items is missing');
+  }
+  validateExchangeRates(record.exchangeRates);
+}
+
+/*
  * readRecord
  * Reads a database record from Local Storage.
  * Parameters: storageKey - the Local Storage key of the database.
  * Returns: the record object, or null when it does not exist.
- * Throws: an Error when the stored text is not valid JSON.
+ * Throws: an Error when the stored text is not a valid database record.
  */
 function readRecord(storageKey) {
   const storedText = localStorage.getItem(storageKey);
@@ -167,9 +186,12 @@ function readRecord(storageKey) {
   if (storedText === null) {
     return null;
   }
-  // Stored data that cannot be parsed is reported as an error
+  // Stored data that cannot be used is reported as an error
   try {
-    return JSON.parse(storedText);
+    const record = JSON.parse(storedText);
+    // Make sure the costs and the rates are really there
+    validateRecord(record);
+    return record;
   } catch (error) {
     throw new Error('The stored data is corrupted', { cause: error });
   }
@@ -218,6 +240,7 @@ function createEmptyRecord(databaseVersion) {
 }
 
 /*
+ * CostsDatabase
  * Represents one opened database. The object keeps only the database
  * name, version and storage key; the data itself always lives in
  * Local Storage, so every method reads the latest saved state.
@@ -251,6 +274,7 @@ CostsDatabase.prototype.addCost =
   };
 
 /*
+ * getReport
  * Builds a detailed report for one month in one currency.
  * When the year and the month are not passed, the report is built for
  * the current month. Every cost item keeps its original currency in
@@ -343,6 +367,7 @@ CostsDatabase.prototype.getExchangeRates =
   };
 
 /*
+ * openCostsDB
  * Opens a database (and creates it if it does not exist yet) and
  * returns an object that represents it. When the database exists with
  * an older version number, the stored version is updated.
@@ -351,7 +376,7 @@ CostsDatabase.prototype.getExchangeRates =
  * Returns: an object that represents the database.
  * Throws: an Error when the name or the version is not valid.
  */
-export function openCostsDB(databaseName, databaseVersion) {
+function openCostsDB(databaseName, databaseVersion) {
   if (!isNonEmptyString(databaseName)) {
     throw new Error('The database name must be a non-empty string');
   }
