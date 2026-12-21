@@ -1,22 +1,214 @@
 /*
  * AddCostPage.jsx
- * The Add Cost screen. The user will add a new cost here.
- * For now it only shows the screen title.
+ * The Add Cost screen. The user fills in the sum, the currency, the
+ * category and the description of a new cost item and saves it with
+ * addCost() of db.js. The date is added automatically by db.js.
  */
+import { useState } from 'react';
 import Typography from '@mui/material/Typography';
+import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import MenuItem from '@mui/material/MenuItem';
+import Autocomplete from '@mui/material/Autocomplete';
+import Button from '@mui/material/Button';
+import Alert from '@mui/material/Alert';
+import { db } from '../db.js';
+import { currencies } from '../rates.js';
+
+// The name and version of the database the application works with
+const databaseName = 'costsdb';
+const databaseVersion = 1;
+
+// Category suggestions; the user can also type any other category
+const categorySuggestions = [
+  'Food', 'Transport', 'Housing', 'Bills', 'Health',
+  'Education', 'Entertainment', 'Shopping', 'Other'
+];
+
+// A sum is digits with up to 2 digits after the point, like 12 or 9.99
+const sumPattern = /^\d+(\.\d{1,2})?$/;
+
+// The values of an empty form (the currency starts as USD)
+const emptyForm = {
+  sum: '',
+  currency: 'USD',
+  category: '',
+  description: ''
+};
+
+/*
+ * validateForm
+ * Checks the values the user typed and finds the first problem.
+ * Parameters: form - an object with sum, currency, category and
+ *             description, as they appear in the form (strings).
+ * Returns: an error message, or an empty string when the form is valid.
+ */
+function validateForm(form) {
+  // The form gives text, so check its shape first (at most 2 decimals)
+  const sumText = form.sum.trim();
+  if (!sumPattern.test(sumText)) {
+    return 'Please enter a sum with up to 2 digits after the point.';
+  }
+  // Then convert the sum to a number explicitly and check it is above 0
+  if (Number(sumText) <= 0) {
+    return 'Please enter a sum greater than 0.';
+  }
+  // The category and the description must not be empty
+  if (form.category.trim() === '') {
+    return 'Please enter a category.';
+  }
+  if (form.description.trim() === '') {
+    return 'Please enter a description.';
+  }
+  return '';
+}
 
 /*
  * AddCostPage
- * Draws the Add Cost screen.
+ * Draws the Add Cost form and saves a new cost item when it is sent.
  * Parameters: none.
  * Returns: the JSX of the screen.
  */
 function AddCostPage() {
-  // Temporary content until the screen is built
+  // The current values of the form fields (all of them are strings)
+  const [form, setForm] = useState(emptyForm);
+  // The message under the form: { severity, text }, or null for none
+  const [message, setMessage] = useState(null);
+
+  /*
+   * updateField
+   * Saves a new value of one form field in the state.
+   * Parameters: fieldName - the name of the field (for example 'sum').
+   *             fieldValue - the new value of the field.
+   * Returns: nothing.
+   */
+  const updateField = (fieldName, fieldValue) => {
+    // Copy the old values and replace only the changed field
+    setForm((oldForm) => ({ ...oldForm, [fieldName]: fieldValue }));
+    // Hide the old message once the user starts typing again
+    setMessage(null);
+  };
+
+  /*
+   * handleSubmit
+   * Validates the form and saves the cost item in the database.
+   * Parameters: event - the submit event of the form.
+   * Returns: nothing.
+   */
+  const handleSubmit = (event) => {
+    // Stop the browser from reloading the page
+    event.preventDefault();
+    const errorText = validateForm(form);
+    if (errorText !== '') {
+      setMessage({ severity: 'error', text: errorText });
+      return;
+    }
+    // Save the cost; db.js throws an Error when something is wrong
+    try {
+      const database = db.openCostsDB(databaseName, databaseVersion);
+      const addedCost = database.addCost({
+        sum: Number(form.sum),
+        currency: form.currency,
+        category: form.category.trim(),
+        description: form.description.trim()
+      });
+      const sumText = `${String(addedCost.sum)} ${addedCost.currency}`;
+      setMessage({ severity: 'success', text: `Cost added: ${sumText}` });
+      // Clear the form, but keep the chosen currency for the next cost
+      setForm({ ...emptyForm, currency: form.currency });
+    } catch (error) {
+      setMessage({ severity: 'error', text: error.message });
+    }
+  };
+
   return (
-    <Typography variant='h4' component='h1'>
-      Add Cost
-    </Typography>
+    <Stack spacing={3}>
+      <div>
+        <Typography variant='h4' component='h1'>
+          Add Cost
+        </Typography>
+        <Typography color='text.secondary'>
+          Enter a new cost item. Today&apos;s date is added automatically.
+        </Typography>
+      </div>
+
+      {/* noValidate: we check the values ourselves in validateForm */}
+      <Paper
+        component='form'
+        variant='outlined'
+        onSubmit={handleSubmit}
+        noValidate
+        sx={{ p: 3 }}
+      >
+        <Stack spacing={2}>
+          {/* The sum and the currency are on the same row */}
+          <Stack direction='row' spacing={2}>
+            <TextField
+              label='Sum'
+              type='number'
+              value={form.sum}
+              onChange={(event) => updateField('sum', event.target.value)}
+              slotProps={{ htmlInput: { min: 0, step: 0.01 } }}
+              required
+              fullWidth
+            />
+            {/* The currency list comes from rates.js (USD, ILS, GBP, EURO) */}
+            <TextField
+              select
+              label='Currency'
+              value={form.currency}
+              onChange={(event) =>
+                updateField('currency', event.target.value)}
+              sx={{ minWidth: 140 }}
+            >
+              {currencies.map((currency) => (
+                <MenuItem key={currency} value={currency}>
+                  {currency}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Stack>
+
+          {/* freeSolo lets the user type a category that is not listed */}
+          <Autocomplete
+            freeSolo
+            options={categorySuggestions}
+            inputValue={form.category}
+            onInputChange={(event, newText) =>
+              updateField('category', newText)}
+            renderInput={(params) => (
+              <TextField {...params} label='Category' required />
+            )}
+          />
+
+          {/* A longer free text that describes the cost */}
+          <TextField
+            label='Description'
+            value={form.description}
+            onChange={(event) =>
+              updateField('description', event.target.value)}
+            multiline
+            minRows={2}
+            required
+          />
+
+          {/* The result of the last save, or the validation error */}
+          {message !== null && (
+            <Alert severity={message.severity}>{message.text}</Alert>
+          )}
+
+          {/* type='submit' sends the form, which calls handleSubmit */}
+          <Button
+            type='submit'
+            variant='contained'
+            sx={{ alignSelf: 'start' }}
+          >
+            Add Cost
+          </Button>
+        </Stack>
+      </Paper>
+    </Stack>
   );
 }
 
