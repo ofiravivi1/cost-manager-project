@@ -15,6 +15,7 @@ import Typography from '@mui/material/Typography';
 import ReportTable from '../components/ReportTable.jsx';
 import { db } from '../db.js';
 import { currencies, fetchRates } from '../rates.js';
+import { databaseName, databaseVersion } from '../dbSettings.js';
 
 // The names of the months; January is first, so month 1 is at index 0
 const monthNames = [
@@ -33,7 +34,7 @@ const monthNames = [
  * Throws: an Error when the rates, the year or the stored data are bad.
  */
 async function loadReport(currency, year, month) {
-  const database = db.openCostsDB('costsdb', 1);
+  const database = db.openCostsDB(databaseName, databaseVersion);
   // The total must use the server's rates, so they are updated first
   const rates = await fetchRates();
   database.setExchangeRates(rates);
