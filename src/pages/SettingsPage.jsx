@@ -5,7 +5,7 @@
  * once, so only a URL that returns valid rates is saved. An empty field
  * goes back to the default URL of our deployed rates.json file.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 // The MUI components this screen is built from
 import Typography from '@mui/material/Typography';
 import Paper from '@mui/material/Paper';
@@ -51,6 +51,16 @@ function SettingsPage() {
   const [message, setMessage] = useState(null);
   // True while the rates are fetched from the new URL
   const [isChecking, setIsChecking] = useState(false);
+  // False once the user leaves the screen (the screen is removed)
+  const isOnScreenRef = useRef(true);
+
+  // Mark the screen as shown, and as left when React removes it
+  useEffect(() => {
+    isOnScreenRef.current = true;
+    return () => {
+      isOnScreenRef.current = false;
+    };
+  }, []);
 
   /*
    * updateUrlText
@@ -97,11 +107,12 @@ function SettingsPage() {
       restoreDefaultUrl();
       return;
     }
-    // Only a full http or https address can be fetched
+    // Only a full web address can be fetched; our site runs on https,
+    // so Chrome usually blocks http addresses and https is suggested
     if (!isWebUrl(cleanUrl)) {
       setMessage({
         severity: 'error',
-        text: 'Please enter a full URL that starts with http:// or https://'
+        text: 'Please enter a full URL that starts with https://'
       });
       return;
     }
@@ -111,6 +122,11 @@ function SettingsPage() {
     try {
       // fetchRates throws an Error when the rates are not valid
       await fetchRates(cleanUrl);
+      // The user left the screen during the check: save nothing, so an
+      // old check never replaces a URL the user chose later
+      if (!isOnScreenRef.current) {
+        return;
+      }
       // We got here, so the rates are valid and the URL can be saved
       saveRatesUrl(cleanUrl);
       setUrlText(cleanUrl);
@@ -134,9 +150,11 @@ function SettingsPage() {
     <Stack spacing={3}>
       {/* The title of the screen and a short explanation */}
       <div>
+        {/* h1 for the page structure, h4 for the size */}
         <Typography variant='h4' component='h1'>
           Settings
         </Typography>
+        {/* Gray text, so it looks less important than the title */}
         <Typography sx={{ color: 'text.secondary' }}>
           Choose the URL the exchange rates are fetched from. Leave the
           field empty to use the default URL.
@@ -159,6 +177,7 @@ function SettingsPage() {
             value={urlText}
             onChange={(event) => updateUrlText(event.target.value)}
             disabled={isChecking}
+            // The default URL is shown under the field as a hint
             helperText={`Default: ${defaultRatesUrl}`}
             fullWidth
           />
