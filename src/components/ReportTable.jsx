@@ -12,20 +12,10 @@ import TableContainer from '@mui/material/TableContainer';
 import TableFooter from '@mui/material/TableFooter';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
+import { formatMoney } from '../formatMoney.js';
 
 // The style of the cells in the total row, so it stands out
 const totalCellStyle = { fontWeight: 'bold', fontSize: '1rem' };
-
-/*
- * formatMoney
- * Builds the text of a sum of money, for example '12.50 USD'.
- * Parameters: sum - the amount of money (number).
- *             currency - the currency of the sum.
- * Returns: the text with two digits after the decimal point.
- */
-function formatMoney(sum, currency) {
-  return `${sum.toFixed(2)} ${currency}`;
-}
 
 /*
  * ReportTable
