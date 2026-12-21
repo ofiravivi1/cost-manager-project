@@ -20,6 +20,9 @@ export const defaultRatesUrl =
 // The localStorage key that holds the rates URL the user chose in the settings
 export const ratesUrlStorageKey = 'costManagerRatesUrl';
 
+// How long to wait for the rates server before giving up (10 seconds)
+export const ratesTimeoutMs = 10000;
+
 /*
  * isSupportedCurrency
  * Checks whether a currency code is one of the supported currencies.
@@ -112,15 +115,27 @@ export function validateRates(rawRates) {
  * Parameters: url - optional, the URL to fetch from. When it is not given,
  *             the URL from getRatesUrl() is used.
  * Returns: a Promise that resolves to a valid rates object.
- * Throws: an Error when the request fails or the response is not valid.
+ * Throws: an Error when the request fails, takes longer than
+ *         ratesTimeoutMs, or the response is not valid.
  */
 export async function fetchRates(url = getRatesUrl()) {
   let response;
 
   // Send the request (this fails on network errors or a blocked URL)
   try {
-    response = await fetch(url);
+    // The signal stops the request when the server is too slow
+    response = await fetch(url, {
+      signal: AbortSignal.timeout(ratesTimeoutMs)
+    });
   } catch (error) {
+    // The browser names the error 'TimeoutError' when the time is up
+    if (error.name === 'TimeoutError') {
+      const seconds = String(ratesTimeoutMs / 1000);
+      throw new Error(
+        `The exchange rates URL did not answer within ${seconds} seconds`,
+        { cause: error }
+      );
+    }
     // Say which URL failed, so the user can check it in the settings
     throw new Error(
       `Could not connect to the exchange rates URL: ${url}`,
