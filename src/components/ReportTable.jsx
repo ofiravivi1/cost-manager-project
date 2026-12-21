@@ -68,6 +68,7 @@ function ReportTable({ costs, total }) {
         {/* The total of all the costs, in the chosen currency */}
         <TableFooter>
           <TableRow>
+            {/* The word Total takes the place of the first 3 columns */}
             <TableCell colSpan={3} sx={totalCellStyle}>Total</TableCell>
             {/* The total was already converted by the database */}
             <TableCell align='right' sx={totalCellStyle}>
