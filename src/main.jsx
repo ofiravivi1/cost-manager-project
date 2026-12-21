@@ -6,7 +6,6 @@
  */
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import './index.css';
 import App from './App.jsx';
 
 // Render the whole application inside the root element of index.html.

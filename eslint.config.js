@@ -33,6 +33,8 @@ export default defineConfig([
       semi: ['error', 'always'],
       // Single quotes; backticks only for interpolation or multiline
       quotes: ['error', 'single', { avoidEscape: true }],
+      // Single quotes also in JSX attributes, like variant='h6'
+      'jsx-quotes': ['error', 'prefer-single'],
       // Lines must fit in the submission PDF without breaking
       'max-len': ['error', { code: 80, ignoreUrls: true }],
     },
