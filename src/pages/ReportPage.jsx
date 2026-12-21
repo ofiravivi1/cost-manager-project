@@ -26,19 +26,33 @@ const monthNames = [
 /*
  * loadReport
  * Gets the latest exchange rates from the server, saves them in the
- * database and builds the report with them.
+ * database and builds the report with them. When the rates cannot be
+ * loaded, the report is built with the last rates saved in the database,
+ * and a warning explains it.
  * Parameters: currency - the currency of the total (for example 'USD').
  *             year - the year of the report (number).
  *             month - the month of the report (1-12).
- * Returns: a Promise that resolves to the report object.
- * Throws: an Error when the rates, the year or the stored data are bad.
+ * Returns: a Promise that resolves to an object with the report and a
+ *          warning text (an empty string when there is no warning).
+ * Throws: an Error when the year or the stored data are bad.
  */
 async function loadReport(currency, year, month) {
   const database = db.openCostsDB(databaseName, databaseVersion);
-  // The total must use the server's rates, so they are updated first
-  const rates = await fetchRates();
-  database.setExchangeRates(rates);
-  return database.getReport(currency, year, month);
+  let ratesWarning = '';
+
+  // The total should use the server's rates, so they are updated first
+  try {
+    const rates = await fetchRates();
+    database.setExchangeRates(rates);
+  } catch (error) {
+    // Without the server, the report still works with the saved rates
+    ratesWarning =
+      `${error.message}. The total uses the last saved exchange rates.`;
+  }
+  return {
+    report: database.getReport(currency, year, month),
+    ratesWarning: ratesWarning
+  };
 }
 
 /*
@@ -57,7 +71,21 @@ function ReportPage() {
   // The report that is shown now (null before the first report)
   const [report, setReport] = useState(null);
   const [errorMessage, setErrorMessage] = useState('');
+  const [ratesWarning, setRatesWarning] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+
+  /*
+   * clearReport
+   * Hides the report and the messages, so the screen never shows a
+   * report that does not match the current choices.
+   * Parameters: none.
+   * Returns: nothing.
+   */
+  const clearReport = () => {
+    setReport(null);
+    setErrorMessage('');
+    setRatesWarning('');
+  };
 
   /*
    * handleSubmit
@@ -69,12 +97,13 @@ function ReportPage() {
     // Stop the browser from reloading the page
     event.preventDefault();
     setIsLoading(true);
-    setErrorMessage('');
-    setReport(null);
+    clearReport();
 
     // Show the report, or explain to the user what went wrong
     try {
-      setReport(await loadReport(currency, Number(year), month));
+      const loadedReport = await loadReport(currency, Number(year), month);
+      setReport(loadedReport.report);
+      setRatesWarning(loadedReport.ratesWarning);
     } catch (error) {
       setErrorMessage(error.message);
     } finally {
@@ -105,8 +134,13 @@ function ReportPage() {
           id='report-month'
           label='Month'
           value={month}
-          // The menu gives the number of the month
-          onChange={(event) => setMonth(Number(event.target.value))}
+          // Locked while a report is loading
+          disabled={isLoading}
+          // The menu gives the number of the month; the old report is hidden
+          onChange={(event) => {
+            setMonth(Number(event.target.value));
+            clearReport();
+          }}
           sx={{ minWidth: 150 }}
         >
           {/* The value of every month is its number, from 1 to 12 */}
@@ -123,8 +157,12 @@ function ReportPage() {
           type='number'
           label='Year'
           value={year}
+          disabled={isLoading}
           // Kept as text while typing, converted to a number on submit
-          onChange={(event) => setYear(event.target.value)}
+          onChange={(event) => {
+            setYear(event.target.value);
+            clearReport();
+          }}
           slotProps={{ htmlInput: { min: 1, step: 1 } }}
           sx={{ width: 120 }}
         />
@@ -134,7 +172,12 @@ function ReportPage() {
           id='report-currency'
           label='Currency'
           value={currency}
-          onChange={(event) => setCurrency(event.target.value)}
+          disabled={isLoading}
+          // A new currency hides the report that used the old one
+          onChange={(event) => {
+            setCurrency(event.target.value);
+            clearReport();
+          }}
           sx={{ minWidth: 120 }}
         >
           {/* One option for every supported currency */}
@@ -159,6 +202,11 @@ function ReportPage() {
 
       {/* The error message, only when something went wrong */}
       {errorMessage !== '' && <Alert severity='error'>{errorMessage}</Alert>}
+
+      {/* A warning when the saved rates were used instead of the server's */}
+      {ratesWarning !== '' && (
+        <Alert severity='warning' sx={{ mb: 2 }}>{ratesWarning}</Alert>
+      )}
 
       {/* The report, titled with the month and the year it belongs to */}
       {report !== null && (
