@@ -6,7 +6,8 @@
  * validates the response, and converts sums between the supported currencies.
  * The rates object format is: {"USD":1, "GBP":0.75, "EURO":0.86, "ILS":3.2}
  * where each value is the number of units of that currency per 1 USD.
- * This module is standalone so that getReport() in db.js can use it later.
+ * The screens fetch the rates here and pass them to the database with
+ * setExchangeRates(), so getReport() in db.js uses the latest rates.
  */
 
 // The currencies the application supports
@@ -86,6 +87,7 @@ export function validateRates(rawRates) {
 
   // Check every supported currency and copy its rate as a number
   currencies.forEach((currency) => {
+    // Every supported currency must appear in the server's answer
     if (!(currency in rawRates)) {
       throw new Error(`The exchange rate for ${currency} is missing`);
     }
@@ -97,6 +99,7 @@ export function validateRates(rawRates) {
         `The exchange rate for ${currency} is not a positive number`
       );
     }
+    // Keep the rate as a clean number
     rates[currency] = rate;
   });
 
@@ -118,6 +121,7 @@ export async function fetchRates(url = getRatesUrl()) {
   try {
     response = await fetch(url);
   } catch (error) {
+    // Say which URL failed, so the user can check it in the settings
     throw new Error(
       `Could not connect to the exchange rates URL: ${url}`,
       { cause: error }
@@ -136,12 +140,14 @@ export async function fetchRates(url = getRatesUrl()) {
   try {
     rawRates = await response.json();
   } catch (error) {
+    // The answer arrived but it is not JSON (for example an HTML page)
     throw new Error(
       'The exchange rates URL did not return valid JSON',
       { cause: error }
     );
   }
 
+  // Only a checked rates object leaves this function
   return validateRates(rawRates);
 }
 

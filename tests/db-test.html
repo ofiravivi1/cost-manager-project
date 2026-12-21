@@ -1,12 +1,14 @@
 <!DOCTYPE html>
-<!-- Test page for db.js, copied from the sample in the project requirements -->
+<!-- Test page for db.js, copied from the sample in the project requirements.
+     It lives outside public/ so it is not deployed with the site, and it
+     loads the vanilla db.js from public/. Open this file directly in Chrome. -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>db.js test</title>
 </head>
 <body>
-  <script src="db.js"></script>
+  <script src="../public/db.js"></script>
   <script>
     function test() {
       try {

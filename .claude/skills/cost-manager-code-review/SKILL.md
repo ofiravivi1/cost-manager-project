@@ -45,7 +45,7 @@ Check each line:
 
 ## Step 4: Bugs and consistency
 - Run `npm run build` and `npm run lint`; both must pass. The ESLint config checks part of the lecturer's rules (semicolons, single quotes, `===`, no `var`, `const`, 80-character lines); check the rest by hand.
-- Open `public/db-test.html` in Chrome (for example through `npm run dev`) and check that the console prints the success messages and the right total.
+- Open `tests/db-test.html` directly in Chrome (double-click the file) and check that the console prints the success messages and the right total.
 - Look for: wrong types (form text sent where a number is needed), missing error handling, unused files or imports.
 - Look for duplicated logic that drifted apart between files, especially the currency list, the default rates and the conversion formula (db.js and src/rates.js each have one). The same input must give the same result everywhere.
 - Check that code written by different team members still fits together after the change.

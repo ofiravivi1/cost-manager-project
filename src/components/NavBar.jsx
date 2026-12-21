@@ -37,11 +37,14 @@ function NavBar({ pages, currentPageId, onSelectPage }) {
             const isSelected = page.id === currentPageId;
 
             return (
+              // The selected button gets a frame (outlined), the others not
               <Button
                 key={page.id}
                 color='inherit'
                 variant={isSelected ? 'outlined' : 'text'}
+                // Tells screen readers which screen is shown now
                 aria-current={isSelected ? 'page' : undefined}
+                // Clicking a button asks App to show that screen
                 onClick={() => onSelectPage(page.id)}
               >
                 {page.label}

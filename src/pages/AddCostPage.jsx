@@ -5,6 +5,7 @@
  * addCost() of db.js. The date is added automatically by db.js.
  */
 import { useState } from 'react';
+// The MUI components this screen is built from
 import Typography from '@mui/material/Typography';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
@@ -13,6 +14,7 @@ import MenuItem from '@mui/material/MenuItem';
 import Autocomplete from '@mui/material/Autocomplete';
 import Button from '@mui/material/Button';
 import Alert from '@mui/material/Alert';
+// Our own database, currency list and database settings
 import { db } from '../db.js';
 import { currencies } from '../rates.js';
 import { databaseName, databaseVersion } from '../dbSettings.js';
@@ -47,13 +49,15 @@ function validateForm(form) {
   if (sumText === '') {
     return 'Please enter a sum.';
   }
-  // The form gives text, so check its shape first (at most 2 decimals)
+  // Convert the text to a number explicitly; a negative or zero sum
+  // gets a message about its value, not about its digits
+  const sumNumber = Number(sumText);
+  if (Number.isFinite(sumNumber) && sumNumber <= 0) {
+    return 'Please enter a sum greater than 0.';
+  }
+  // The shape of the text must allow at most 2 digits after the point
   if (!sumPattern.test(sumText)) {
     return 'Please enter a sum with up to 2 digits after the point.';
-  }
-  // Then convert the sum to a number explicitly and check it is above 0
-  if (Number(sumText) <= 0) {
-    return 'Please enter a sum greater than 0.';
   }
   // The category and the description must not be empty
   if (form.category.trim() === '') {
@@ -123,13 +127,15 @@ function AddCostPage() {
     // Save the cost; db.js throws an Error when something is wrong
     try {
       const database = db.openCostsDB(databaseName, databaseVersion);
+      // The sum is sent as a number and the category in one spelling
       const addedCost = database.addCost({
         sum: Number(form.sum),
         currency: form.currency,
         category: normalizeCategory(form.category),
         description: form.description.trim()
       });
-      const sumText = `${String(addedCost.sum)} ${addedCost.currency}`;
+      // Two digits after the point, like the report (12.50 USD)
+      const sumText = `${addedCost.sum.toFixed(2)} ${addedCost.currency}`;
       setMessage({ severity: 'success', text: `Cost added: ${sumText}` });
       // Clear the form, but keep the chosen currency for the next cost
       setForm({ ...emptyForm, currency: form.currency });
@@ -140,6 +146,7 @@ function AddCostPage() {
 
   return (
     <Stack spacing={3}>
+      {/* The title of the screen and a short explanation */}
       <div>
         <Typography variant='h4' component='h1'>
           Add Cost
@@ -160,6 +167,7 @@ function AddCostPage() {
         <Stack spacing={2}>
           {/* The sum and the currency are on the same row */}
           <Stack direction='row' spacing={2}>
+            {/* The browser shows number arrows; the check is ours */}
             <TextField
               label='Sum'
               type='number'
@@ -178,6 +186,7 @@ function AddCostPage() {
                 updateField('currency', event.target.value)}
               sx={{ minWidth: 140 }}
             >
+              {/* One option for every supported currency */}
               {currencies.map((currency) => (
                 <MenuItem key={currency} value={currency}>
                   {currency}
@@ -195,6 +204,7 @@ function AddCostPage() {
             value={form.category === '' ? null : form.category}
             onChange={(event, newCategory) =>
               updateField('category', newCategory ?? '')}
+            // The text in the box, also while the user is typing
             inputValue={form.category}
             onInputChange={(event, newText) =>
               updateField('category', newText)}
@@ -209,6 +219,7 @@ function AddCostPage() {
             value={form.description}
             onChange={(event) =>
               updateField('description', event.target.value)}
+            // Two rows at least, and it grows with the text
             multiline
             minRows={2}
             required
@@ -223,6 +234,7 @@ function AddCostPage() {
           <Button
             type='submit'
             variant='contained'
+            // Keep the button on the left instead of full width
             sx={{ alignSelf: 'start' }}
           >
             Add Cost
