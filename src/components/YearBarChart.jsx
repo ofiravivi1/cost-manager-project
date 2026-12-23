@@ -1,65 +1,84 @@
 /*
  * YearBarChart.jsx
  * The bar chart of the Charts screen: the total costs of each one of
- * the 12 months of a year.
+ * the 12 months of a year, with the sum above every bar.
  */
-import Typography from '@mui/material/Typography';
+import { useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { BarChart } from '@mui/x-charts/BarChart';
-import { formatMoney } from '../formatMoney.js';
+import { formatMoney, formatWholeMoney } from '../formatMoney.js';
 import { monthNames } from '../monthNames.js';
-
-// Writes large numbers in a short way on the axis, for example 12K
-const axisNumberFormat = new Intl.NumberFormat('en-US', {
-  notation: 'compact'
-});
-
-/*
- * formatMonth
- * Chooses how to write the name of a month in the chart.
- * Parameters: monthName - the full name of the month.
- *             context - object with the location of the text in the chart.
- * Returns: three letters under the bars, and the full name elsewhere.
- */
-function formatMonth(monthName, context) {
-  return context.location === 'tick' ? monthName.slice(0, 3) : monthName;
-}
+import { getCurrentPeriod } from '../period.js';
+import { siteColors } from '../theme.js';
 
 /*
  * YearBarChart
- * Draws one bar for every month and the total of the whole year.
+ * Draws one bar for every month. The current month is darker.
  * Parameters (props):
  *   chart - the object that loadYearChart() of chartData.js returns.
  * Returns: the JSX of the chart.
  */
 function YearBarChart({ chart }) {
-  const { currency, monthTotals, total } = chart;
+  const { currency, monthTotals, year } = chart;
+  const theme = useTheme();
+  // On a narrow screen there is no place for 12 sums above the bars
+  const isWide = useMediaQuery(theme.breakpoints.up('md'));
+
+  // Choose a color for every month
+  const today = getCurrentPeriod();
+  const barColors = monthNames.map((monthName, index) => (
+    year === today.year && index + 1 === today.month
+      ? theme.palette.primary.main
+      : siteColors.softBar
+  ));
+
+  /*
+   * formatMonth
+   * Writes a short name under the bar and the full name in the tooltip.
+   * Parameters: monthName - the full name of the month.
+   *             context - object with the location of the text.
+   * Returns: the text of the month.
+   */
+  const formatMonth = (monthName, context) => {
+    if (context.location !== 'tick') {
+      return monthName;
+    }
+    return monthName.slice(0, isWide ? 3 : 1);
+  };
 
   return (
-    <>
-      {/* The sum of all the bars */}
-      <Typography>
-        {`Total of the year: ${formatMoney(total, currency)}`}
-      </Typography>
-      <BarChart
-        height={320}
-        borderRadius={4}
-        // Light horizontal lines help to compare the heights
-        grid={{ horizontal: true }}
-        xAxis={[{ data: monthNames, valueFormatter: formatMonth }]}
-        // The currency is written next to the axis of the sums
-        yAxis={[{
-          label: currency,
-          width: 70,
-          valueFormatter: (sum) => axisNumberFormat.format(sum)
-        }]}
+    // The top margin leaves place for the highest sum
+    <BarChart
+      height={290}
+      borderRadius={4}
+      hideLegend
+      margin={{ top: 28, right: 0, bottom: 0, left: 0 }}
+      // The colors are matched to the months by their order
+      xAxis={[{
+        data: monthNames,
+        valueFormatter: formatMonth,
+        disableTicks: true,
+        categoryGapRatio: 0.35,
+        colorMap: { type: 'ordinal', values: monthNames, colors: barColors }
+      }]}
+      // The sums are above the bars, so the side axis is not needed
+      yAxis={[{ position: 'none' }]}
+      series={[{
+        data: monthTotals,
+        // A month without costs has no bar, so it has no sum either
+        barLabel: (bar) => (isWide && bar.value > 0
+          ? formatWholeMoney(bar.value, currency) : null),
+        barLabelPlacement: 'outside',
         // The exact sum is shown when the mouse is over a month
-        series={[{
-          data: monthTotals,
-          color: '#257de0',
-          valueFormatter: (sum) => formatMoney(sum, currency)
-        }]}
-      />
-    </>
+        valueFormatter: (sum) => formatMoney(sum, currency)
+      }]}
+      // The style of the sums above the bars
+      sx={{
+        '& .MuiBarLabel-root': {
+          fontSize: 15, fontWeight: 500, fill: theme.palette.text.primary
+        }
+      }}
+    />
   );
 }
 

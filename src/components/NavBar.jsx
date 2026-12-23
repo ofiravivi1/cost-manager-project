@@ -1,13 +1,13 @@
 /*
  * NavBar.jsx
  * The navigation bar shown at the top of every screen.
- * It shows the application name and one button for every screen.
+ * It shows the logo, the name and one button for every screen.
  */
-import AppBar from '@mui/material/AppBar';
-import Toolbar from '@mui/material/Toolbar';
-import Typography from '@mui/material/Typography';
-import Button from '@mui/material/Button';
 import Box from '@mui/material/Box';
+import ButtonBase from '@mui/material/ButtonBase';
+import Button from '@mui/material/Button';
+import Container from '@mui/material/Container';
+import Logo from './Logo.jsx';
 
 /*
  * NavBar
@@ -21,39 +21,56 @@ import Box from '@mui/material/Box';
  */
 function NavBar({ pages, currentPageId, onSelectPage }) {
   return (
-    <AppBar position='static'>
-      <Toolbar>
-        {/* The application name on the left side of the bar */}
-        <Typography variant='h6' component='div' sx={{ flexGrow: 1 }}>
-          Cost Manager
-        </Typography>
-        {/* One button for every screen, in the order of the array */}
-        <Box
-          component='nav'
-          sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}
-        >
-          {pages.map((page) => {
-            // True when this button belongs to the screen shown now
-            const isSelected = page.id === currentPageId;
+    <Container
+      component='header'
+      sx={{
+        display: 'flex', flexWrap: 'wrap', alignItems: 'center',
+        justifyContent: 'space-between', gap: 2, pt: 3.5
+      }}
+    >
+      {/* A click on the logo opens the first screen (Home) */}
+      <ButtonBase
+        onClick={() => onSelectPage(pages[0].id)}
+        sx={{
+          gap: 1.5, minHeight: 44, borderRadius: 1,
+          fontSize: 20, fontWeight: 600
+        }}
+      >
+        <Logo size={32} />
+        Cost Manager
+      </ButtonBase>
+      {/* One button for every screen, in the order of the array */}
+      <Box
+        component='nav'
+        aria-label='Main'
+        sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}
+      >
+        {pages.map((page) => {
+          // True when this button belongs to the screen shown now
+          const isSelected = page.id === currentPageId;
 
-            return (
-              // The selected button gets a frame (outlined), the others not
-              <Button
-                key={page.id}
-                color='inherit'
-                variant={isSelected ? 'outlined' : 'text'}
-                // Tells screen readers which screen is shown now
-                aria-current={isSelected ? 'page' : undefined}
-                // Clicking a button asks App to show that screen
-                onClick={() => onSelectPage(page.id)}
-              >
-                {page.label}
-              </Button>
-            );
-          })}
-        </Box>
-      </Toolbar>
-    </AppBar>
+          return (
+            // The selected button is white, the others have no background
+            <Button
+              key={page.id}
+              // Tells screen readers which screen is shown now
+              aria-current={isSelected ? 'page' : undefined}
+              // Clicking a button asks App to show that screen
+              onClick={() => onSelectPage(page.id)}
+              // White marks the screen that is shown now
+              sx={{
+                minHeight: 44, px: 2.25, borderRadius: '22px',
+                color: isSelected ? 'primary.main' : 'text.secondary',
+                backgroundColor: isSelected ? 'white' : 'transparent',
+                fontWeight: isSelected ? 600 : 500
+              }}
+            >
+              {page.label}
+            </Button>
+          );
+        })}
+      </Box>
+    </Container>
   );
 }
 

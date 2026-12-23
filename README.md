@@ -8,9 +8,13 @@ final project of a front-end development course.
 ## Features
 - Add a cost item: sum, currency, category and description.
   The date is added automatically.
-- Monthly report of the costs in a chosen currency.
+- Home screen: the total of this month, the categories, the latest costs
+  and the year so far.
+- Monthly report of the costs in a chosen currency. It can be sorted by
+  date, category, sum or description.
 - Pie chart of the costs by category for a chosen month and year.
 - Bar chart of the total costs for the 12 months of a chosen year.
+- A month or a year in the future cannot be chosen.
 - Settings screen for the URL of the exchange rates JSON file.
 - Supported currencies: USD, ILS, GBP, EURO.
 

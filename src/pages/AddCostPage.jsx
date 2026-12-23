@@ -2,38 +2,42 @@
  * AddCostPage.jsx
  * The Add Cost screen. The user fills in the sum, the currency, the
  * category and the description of a new cost item and saves it with
- * addCost() of db.js. The date is added automatically by db.js.
+ * addCost() of db.js. The date is added automatically by db.js. A panel
+ * at the side shows how the cost changes the totals of this month.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 // The MUI components this screen is built from
-import Typography from '@mui/material/Typography';
-import Paper from '@mui/material/Paper';
-import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
-import MenuItem from '@mui/material/MenuItem';
-import Autocomplete from '@mui/material/Autocomplete';
-import Button from '@mui/material/Button';
 import Alert from '@mui/material/Alert';
-// Our own database, currency list, settings and money format
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import InputBase from '@mui/material/InputBase';
+import Paper from '@mui/material/Paper';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import Typography from '@mui/material/Typography';
+// The parts of this screen
+import AfterAddPanel from '../components/AfterAddPanel.jsx';
+import CategoryPicker from '../components/CategoryPicker.jsx';
+import Field from '../components/Field.jsx';
+import PageTitle from '../components/PageTitle.jsx';
+// Our own database, lists, money format and style
+import { categories } from '../categories.js';
 import { db } from '../db.js';
-import { currencies } from '../rates.js';
 import { databaseName, databaseVersion } from '../dbSettings.js';
 import { formatMoney } from '../formatMoney.js';
-
-// Category suggestions; the user can also type any other category
-const categorySuggestions = [
-  'Food', 'Transport', 'Housing', 'Bills', 'Health',
-  'Education', 'Entertainment', 'Shopping', 'Other'
-];
+import { readMonthTotals } from '../monthTotals.js';
+import { openWithLatestRates } from '../openWithLatestRates.js';
+import { currencies } from '../rates.js';
+import { cardStyle, siteColors } from '../theme.js';
 
 // A sum has up to 2 digits after the point, like 12, 9.99 or .5
 const sumPattern = /^(\d+(\.\d{0,2})?|\.\d{1,2})$/;
 
-// The values of an empty form (the currency starts as USD)
+// The values of an empty form: USD and the first category (Food)
 const emptyForm = {
   sum: '',
-  currency: 'USD',
-  category: '',
+  currency: currencies[0],
+  category: categories[0].name,
   description: ''
 };
 
@@ -60,10 +64,7 @@ function validateForm(form) {
   if (!sumPattern.test(sumText)) {
     return 'Please enter a sum with up to 2 digits after the point.';
   }
-  // The category and the description must not be empty
-  if (form.category.trim() === '') {
-    return 'Please enter a category.';
-  }
+  // The category is always chosen, so only the description can be empty
   if (form.description.trim() === '') {
     return 'Please enter a description.';
   }
@@ -71,18 +72,30 @@ function validateForm(form) {
 }
 
 /*
- * normalizeCategory
- * Writes every category in the same way: first letter upper case and
- * the rest lower case. So 'FOOD', 'food' and 'Food' all become 'Food',
- * and the charts show one category instead of three.
- * Parameters: categoryText - the category the user typed or chose.
- * Returns: the category in its uniform spelling.
+ * getTypedSum
+ * Reads the sum while the user is still typing it.
+ * Parameters: sumText - the text in the sum field.
+ * Returns: the sum as a number, or 0 when it is not a valid sum yet.
  */
-function normalizeCategory(categoryText) {
-  const trimmedText = categoryText.trim();
-  // Upper case for the first letter, lower case for all the others
-  const firstLetter = trimmedText.charAt(0).toUpperCase();
-  return `${firstLetter}${trimmedText.slice(1).toLowerCase()}`;
+function getTypedSum(sumText) {
+  const sumNumber = Number(sumText);
+  return Number.isFinite(sumNumber) && sumNumber > 0 ? sumNumber : 0;
+}
+
+/*
+ * tryReadMonthTotals
+ * Reads the totals for the side panel. The panel is only an extra, so
+ * when the data cannot be read the screen works without it.
+ * Parameters: none.
+ * Returns: the totals of this month, or null when they cannot be read.
+ */
+function tryReadMonthTotals() {
+  try {
+    return readMonthTotals();
+  } catch {
+    // Saving a cost explains the problem to the user
+    return null;
+  }
 }
 
 /*
@@ -96,6 +109,21 @@ function AddCostPage() {
   const [form, setForm] = useState(emptyForm);
   // The message under the form: { severity, text }, or null for none
   const [message, setMessage] = useState(null);
+  // The totals of this month, for the panel at the side
+  const [monthTotals, setMonthTotals] = useState(tryReadMonthTotals);
+
+  // Get the latest exchange rates once, and calculate the totals again
+  useEffect(() => {
+    const updateRates = async () => {
+      try {
+        await openWithLatestRates();
+        setMonthTotals(tryReadMonthTotals());
+      } catch {
+        // The panel keeps the totals it already has
+      }
+    };
+    updateRates();
+  }, []);
 
   /*
    * updateField
@@ -128,102 +156,134 @@ function AddCostPage() {
     // Save the cost; db.js throws an Error when something is wrong
     try {
       const database = db.openCostsDB(databaseName, databaseVersion);
-      // The sum is sent as a number and the category in one spelling
+      // The sum is text in the form, so it is sent as a number
       const addedCost = database.addCost({
         sum: Number(form.sum),
         currency: form.currency,
-        category: normalizeCategory(form.category),
+        category: form.category,
         description: form.description.trim()
       });
-      // Two digits after the point, like the report (12.50 USD)
+      // The sum is written like in all the screens, for example $12.50
       const sumText = formatMoney(addedCost.sum, addedCost.currency);
-      setMessage({ severity: 'success', text: `Cost added: ${sumText}` });
-      // Clear the form, but keep the chosen currency for the next cost
-      setForm({ ...emptyForm, currency: form.currency });
+      setMessage({
+        severity: 'success',
+        text: `Added ${sumText} to ${addedCost.category}.`
+      });
+      // Clear the text, but keep the currency and the category
+      setForm({ ...form, sum: '', description: '' });
+      setMonthTotals(tryReadMonthTotals());
     } catch (error) {
       setMessage({ severity: 'error', text: error.message });
     }
   };
 
   return (
-    <Stack spacing={3}>
-      {/* The title of the screen and a short explanation */}
-      <div>
-        <Typography variant='h4' component='h1'>
-          Add Cost
-        </Typography>
-        <Typography sx={{ color: 'text.secondary' }}>
-          Enter a new cost item. Today&apos;s date is added automatically.
-        </Typography>
-      </div>
-
-      {/* noValidate: we check the values ourselves in validateForm */}
-      <Paper
-        component='form'
-        variant='outlined'
-        onSubmit={handleSubmit}
-        noValidate
-        sx={{ p: 3 }}
+    <>
+      <PageTitle title='Add a cost'>
+        Today&apos;s date is added automatically.
+      </PageTitle>
+      {/* The form and the panel are side by side on a wide screen */}
+      <Box
+        sx={{
+          display: 'flex', flexWrap: 'wrap', alignItems: 'start',
+          gap: 3, mt: 3.5
+        }}
       >
-        <Stack spacing={2}>
+        {/* noValidate: we check the values ourselves in validateForm */}
+        <Paper
+          component='form'
+          onSubmit={handleSubmit}
+          noValidate
+          sx={{
+            ...cardStyle, flex: '999 1 480px', minWidth: 0,
+            display: 'flex', flexDirection: 'column', gap: 3.5
+          }}
+        >
           {/* The sum and the currency are on the same row */}
-          <Stack direction='row' spacing={2}>
-            {/* The browser shows number arrows; the check is ours */}
-            <TextField
-              label='Sum'
-              type='number'
-              value={form.sum}
-              onChange={(event) => updateField('sum', event.target.value)}
-              slotProps={{ htmlInput: { min: 0, step: 0.01 } }}
-              required
-              fullWidth
-            />
-            {/* The currency list comes from rates.js (USD, ILS, GBP, EURO) */}
-            <TextField
-              select
-              label='Currency'
+          <Box
+            sx={{
+              display: 'flex', flexWrap: 'wrap', alignItems: 'end',
+              gap: 2.5, pb: 2, borderBottom: '2px solid #D5E1E1'
+            }}
+          >
+            {/* The sum takes all the width that is left */}
+            <Box sx={{ flex: '1 1 200px' }}>
+              <Typography
+                component='label'
+                htmlFor='cost-sum'
+                sx={{ fontSize: 15, fontWeight: 600 }}
+              >
+                Sum
+              </Typography>
+              {/* A large number; the check of the sum is ours */}
+              <InputBase
+                id='cost-sum'
+                type='number'
+                placeholder='0'
+                fullWidth
+                value={form.sum}
+                onChange={(event) => updateField('sum', event.target.value)}
+                slotProps={{ input: { min: 0, step: 0.01 } }}
+                // Large digits, without a frame around them
+                sx={{
+                  fontSize: 56, fontWeight: 500, lineHeight: 1.2,
+                  '& input': { height: 'auto', p: 0 }
+                }}
+              />
+            </Box>
+            {/* The currency list comes from rates.js (4 currencies) */}
+            <ToggleButtonGroup
+              exclusive
+              aria-label='Currency'
               value={form.currency}
-              onChange={(event) =>
-                updateField('currency', event.target.value)}
-              sx={{ minWidth: 140 }}
+              // A click on the chosen button gives null, so ignore it
+              onChange={(event, newCurrency) => {
+                if (newCurrency !== null) {
+                  updateField('currency', newCurrency);
+                }
+              }}
+              // All the buttons are inside one gray box
+              sx={{
+                gap: 0.5, p: 0.5, borderRadius: '14px',
+                backgroundColor: siteColors.ground
+              }}
             >
-              {/* One option for every supported currency */}
               {currencies.map((currency) => (
-                <MenuItem key={currency} value={currency}>
+                <ToggleButton
+                  key={currency}
+                  value={currency}
+                  sx={{
+                    minWidth: 58, height: 44, px: 1, fontSize: 15,
+                    // Every button is round, also the middle ones
+                    border: 0, '&&': { borderRadius: '10px' },
+                    color: 'text.secondary',
+                    // The chosen button is white
+                    '&.Mui-selected, &.Mui-selected:hover': {
+                      color: 'primary.main', backgroundColor: 'white'
+                    }
+                  }}
+                >
                   {currency}
-                </MenuItem>
+                </ToggleButton>
               ))}
-            </TextField>
-          </Stack>
+            </ToggleButtonGroup>
+          </Box>
 
-          {/* freeSolo lets the user type a category that is not listed.
-              Both the chosen value and the typed text come from the
-              state, so clearing the form clears the chosen category too */}
-          <Autocomplete
-            freeSolo
-            options={categorySuggestions}
-            value={form.category === '' ? null : form.category}
-            onChange={(event, newCategory) =>
-              updateField('category', newCategory ?? '')}
-            // The text in the box, also while the user is typing
-            inputValue={form.category}
-            onInputChange={(event, newText) =>
-              updateField('category', newText)}
-            renderInput={(params) => (
-              <TextField {...params} label='Category' required />
-            )}
+          {/* One button with an icon for every category */}
+          <CategoryPicker
+            selectedName={form.category}
+            onSelect={(categoryName) =>
+              updateField('category', categoryName)}
           />
 
-          {/* A longer free text that describes the cost */}
-          <TextField
+          {/* A free text that describes the cost */}
+          <Field
+            id='cost-description'
             label='Description'
+            placeholder='What was it for?'
             value={form.description}
             onChange={(event) =>
               updateField('description', event.target.value)}
-            // Two rows at least, and it grows with the text
-            multiline
-            minRows={2}
-            required
           />
 
           {/* The result of the last save, or the validation error */}
@@ -236,13 +296,23 @@ function AddCostPage() {
             type='submit'
             variant='contained'
             // Keep the button on the left instead of full width
-            sx={{ alignSelf: 'start' }}
+            sx={{ alignSelf: 'start', px: 4 }}
           >
-            Add Cost
+            Add cost
           </Button>
-        </Stack>
-      </Paper>
-    </Stack>
+        </Paper>
+
+        {/* The panel, unless the saved costs cannot be read */}
+        {monthTotals !== null && (
+          <AfterAddPanel
+            sum={getTypedSum(form.sum)}
+            currency={form.currency}
+            category={form.category}
+            monthTotals={monthTotals}
+          />
+        )}
+      </Box>
+    </>
   );
 }
 
