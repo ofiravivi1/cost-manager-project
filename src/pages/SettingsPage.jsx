@@ -7,12 +7,17 @@
  */
 import { useEffect, useRef, useState } from 'react';
 // The MUI components this screen is built from
-import Typography from '@mui/material/Typography';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
-import Button from '@mui/material/Button';
-import Alert from '@mui/material/Alert';
+import Typography from '@mui/material/Typography';
+// The parts of this screen
+import Field from '../components/Field.jsx';
+import PageTitle from '../components/PageTitle.jsx';
+import RatesPanel from '../components/RatesPanel.jsx';
+import { cardStyle, siteColors } from '../theme.js';
 // The rates module keeps the URL in localStorage and fetches the rates
 import {
   defaultRatesUrl,
@@ -51,6 +56,8 @@ function SettingsPage() {
   const [message, setMessage] = useState(null);
   // True while the rates are fetched from the new URL
   const [isChecking, setIsChecking] = useState(false);
+  // The URL the panel at the side reads its rates from
+  const [savedUrl, setSavedUrl] = useState(() => getRatesUrl());
   // False once the user leaves the screen (the screen is removed)
   const isOnScreenRef = useRef(true);
 
@@ -83,6 +90,7 @@ function SettingsPage() {
     // An empty string tells saveRatesUrl to remove the saved URL
     saveRatesUrl('');
     setUrlText(defaultRatesUrl);
+    setSavedUrl(defaultRatesUrl);
     // Tell the user which URL is used now
     setMessage({
       severity: 'success',
@@ -130,6 +138,7 @@ function SettingsPage() {
       // We got here, so the rates are valid and the URL can be saved
       saveRatesUrl(cleanUrl);
       setUrlText(cleanUrl);
+      setSavedUrl(cleanUrl);
       setMessage({
         severity: 'success',
         text: 'The URL was saved. The exchange rates were loaded from it.'
@@ -147,64 +156,66 @@ function SettingsPage() {
   };
 
   return (
-    <Stack spacing={3}>
-      {/* The title of the screen and a short explanation */}
-      <div>
-        {/* h1 for the page structure, h4 for the size */}
-        <Typography variant='h4' component='h1'>
-          Settings
-        </Typography>
-        {/* Gray text, so it looks less important than the title */}
-        <Typography sx={{ color: 'text.secondary' }}>
-          Choose the URL the exchange rates are fetched from. Leave the
-          field empty to use the default URL.
-        </Typography>
-      </div>
-
-      {/* noValidate: we check the URL ourselves in handleSubmit */}
-      <Paper
-        component='form'
-        variant='outlined'
-        onSubmit={handleSubmit}
-        noValidate
-        sx={{ p: 3 }}
+    <>
+      <PageTitle title='Settings'>
+        Choose where the exchange rates come from.
+      </PageTitle>
+      {/* The form and the rates are side by side on a wide screen */}
+      <Box
+        sx={{
+          display: 'flex', flexWrap: 'wrap', alignItems: 'start',
+          gap: 3, mt: 3.5
+        }}
       >
-        <Stack spacing={2}>
+        {/* noValidate: we check the URL ourselves in handleSubmit */}
+        <Paper
+          component='form'
+          onSubmit={handleSubmit}
+          noValidate
+          sx={{ ...cardStyle, flex: '999 1 480px', minWidth: 0 }}
+        >
           {/* The URL field; it is locked while the URL is checked */}
-          <TextField
+          <Field
+            id='rates-url'
             label='Exchange rates URL'
             type='url'
             value={urlText}
             onChange={(event) => updateUrlText(event.target.value)}
             disabled={isChecking}
-            // The default URL is shown under the field as a hint
-            helperText={`Default: ${defaultRatesUrl}`}
-            fullWidth
           />
+          {/* A hint under the field */}
+          <Typography
+            sx={{ color: 'text.secondary', fontSize: 15, mt: 1.25, mb: 3 }}
+          >
+            Leave the field empty to use the default URL.
+          </Typography>
 
           {/* The result of the last save, or what went wrong */}
           {message !== null && (
-            <Alert severity={message.severity}>{message.text}</Alert>
+            <Alert severity={message.severity} sx={{ mb: 3 }}>
+              {message.text}
+            </Alert>
           )}
 
           {/* Save checks the URL first; the second button resets it */}
-          <Stack direction='row' spacing={2}>
+          <Stack direction='row' spacing={1.5}>
             {/* The button text shows that the URL is being checked */}
             <Button type='submit' variant='contained' disabled={isChecking}>
               {isChecking ? 'Checking...' : 'Save'}
             </Button>
             {/* A normal button (not submit): it skips the URL check */}
             <Button
-              variant='outlined'
               onClick={restoreDefaultUrl}
               disabled={isChecking}
+              sx={{ backgroundColor: siteColors.soft }}
             >
-              Use Default URL
+              Use default URL
             </Button>
           </Stack>
-        </Stack>
-      </Paper>
-    </Stack>
+        </Paper>
+        <RatesPanel ratesUrl={savedUrl} />
+      </Box>
+    </>
   );
 }
 

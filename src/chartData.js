@@ -4,13 +4,15 @@
  * the totals of the categories in one month (pie chart) and the totals
  * of the 12 months of one year (bar chart).
  */
+import { normalizeCategory } from './categories.js';
 import { monthNames } from './monthNames.js';
 import { openWithLatestRates } from './openWithLatestRates.js';
 import { convertAmount } from './rates.js';
 
 /*
  * getCategoryTotals
- * Adds up the costs of every category in one currency.
+ * Adds up the costs of every category in one currency. 'FOOD' and
+ * 'Food' are the same category, so they are added together.
  * This is a pure function: it does not change the costs or the rates.
  * Parameters: costs - array of the cost items of a report.
  *             currency - the currency of the totals.
@@ -18,7 +20,7 @@ import { convertAmount } from './rates.js';
  * Returns: an array of { category, sum }, from the largest sum to the
  *          smallest one.
  */
-function getCategoryTotals(costs, currency, rates) {
+export function getCategoryTotals(costs, currency, rates) {
   // A Map keeps one sum for every category name
   const sums = new Map();
   costs.forEach((cost) => {
@@ -26,8 +28,9 @@ function getCategoryTotals(costs, currency, rates) {
       cost.sum, cost.currency, currency, rates
     );
     // A category that was not seen yet starts from 0
-    const oldSum = sums.get(cost.category) ?? 0;
-    sums.set(cost.category, oldSum + convertedSum);
+    const category = normalizeCategory(cost.category);
+    const oldSum = sums.get(category) ?? 0;
+    sums.set(category, oldSum + convertedSum);
   });
 
   // Turn the Map into an array, with the largest category first
@@ -84,6 +87,7 @@ export async function loadYearChart({ currency, year }) {
   const monthTotals = reports.map((report) => report.total.sum);
   // Everything the bar chart needs
   return {
+    year: year,
     title: String(year),
     currency: currency,
     monthTotals: monthTotals,

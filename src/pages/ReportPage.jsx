@@ -1,207 +1,65 @@
 /*
  * ReportPage.jsx
- * The Monthly Report screen. The user chooses a month, a year and a
- * currency, and gets the list of that month's costs with their total.
+ * The Monthly Report screen. It opens with the report of this month, and
+ * the user can choose another month, year and currency.
  */
-import { useState } from 'react';
-// The MUI components this screen is built from
-import Alert from '@mui/material/Alert';
-import Button from '@mui/material/Button';
-import MenuItem from '@mui/material/MenuItem';
+import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
-import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
-// Our own table, month names, currencies and database helper
+// Our own form, messages and table
+import LoadedMessages from '../components/LoadedMessages.jsx';
+import PageTitle from '../components/PageTitle.jsx';
+import PeriodForm from '../components/PeriodForm.jsx';
 import ReportTable from '../components/ReportTable.jsx';
-import { monthNames } from '../monthNames.js';
-import { openWithLatestRates } from '../openWithLatestRates.js';
-import { currencies } from '../rates.js';
-
-/*
- * loadReport
- * Builds the report with the latest exchange rates.
- * Parameters: currency - the currency of the total (for example 'USD').
- *             year - the year of the report (number).
- *             month - the month of the report (1-12).
- * Returns: a Promise that resolves to an object with the report and a
- *          warning text (an empty string when there is no warning).
- * Throws: an Error when the year or the stored data are bad.
- */
-async function loadReport(currency, year, month) {
-  const { database, ratesWarning } = await openWithLatestRates();
-  return {
-    report: database.getReport(currency, year, month),
-    ratesWarning: ratesWarning
-  };
-}
+import { loadReport } from '../reportData.js';
+import { cardStyle } from '../theme.js';
+import { usePeriodLoader } from '../usePeriodLoader.js';
 
 /*
  * ReportPage
- * Draws the Monthly Report screen: the form with the three choices and,
- * after the button is clicked, the report or an error message.
+ * Draws the Monthly Report screen: the form with the three choices and
+ * the report below it.
  * Parameters: none.
  * Returns: the JSX of the screen.
  */
 function ReportPage() {
-  // The choices of the user; the form starts with the current month
-  const [month, setMonth] = useState(() => new Date().getMonth() + 1);
-  const [year, setYear] = useState(() => String(new Date().getFullYear()));
-  const [currency, setCurrency] = useState(currencies[0]);
-
-  // The report that is shown now (null before the first report)
-  const [report, setReport] = useState(null);
-  const [errorMessage, setErrorMessage] = useState('');
-  const [ratesWarning, setRatesWarning] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-
-  /*
-   * clearReport
-   * Hides the report and the messages, so the screen never shows a
-   * report that does not match the current choices.
-   * Parameters: none.
-   * Returns: nothing.
-   */
-  const clearReport = () => {
-    setReport(null);
-    setErrorMessage('');
-    setRatesWarning('');
-  };
-
-  /*
-   * handleSubmit
-   * Builds the report the user asked for and shows it.
-   * Parameters: event - the submit event of the form.
-   * Returns: a Promise that resolves when the report or error is shown.
-   */
-  const handleSubmit = async (event) => {
-    // Stop the browser from reloading the page
-    event.preventDefault();
-    setIsLoading(true);
-    clearReport();
-
-    // Show the report, or explain to the user what went wrong
-    try {
-      const loadedReport = await loadReport(currency, Number(year), month);
-      setReport(loadedReport.report);
-      setRatesWarning(loadedReport.ratesWarning);
-    } catch (error) {
-      setErrorMessage(error.message);
-    } finally {
-      // The button works again, also after an error
-      setIsLoading(false);
-    }
-  };
+  // The choices of the user and the report they asked for
+  const loader = usePeriodLoader(loadReport);
+  const { loaded: report, errorMessage } = loader;
+  const hasCosts = report !== null && report.rows.length > 0;
 
   return (
     <>
-      {/* The title of the screen and a short explanation */}
-      <Typography variant='h4' component='h1' gutterBottom>
-        Monthly Report
-      </Typography>
-      <Typography sx={{ mb: 3 }}>
-        Choose a month, a year and a currency to see the costs.
-      </Typography>
-      {/* The form where the user chooses what to show */}
-      <Paper
-        component='form'
-        variant='outlined'
-        onSubmit={handleSubmit}
-        sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, p: 3, mb: 4 }}
+      {/* The title on the left and the form on the right */}
+      <Box
+        sx={{
+          display: 'flex', flexWrap: 'wrap',
+          justifyContent: 'space-between', gap: 3, mb: 3.5
+        }}
       >
-        {/* The month, chosen by its name */}
-        <TextField
-          select
-          id='report-month'
-          label='Month'
-          value={month}
-          // Locked while a report is loading
-          disabled={isLoading}
-          // The menu gives the number of the month; the old report is hidden
-          onChange={(event) => {
-            setMonth(Number(event.target.value));
-            clearReport();
-          }}
-          sx={{ minWidth: 150 }}
-        >
-          {/* The value of every month is its number, from 1 to 12 */}
-          {monthNames.map((monthName, index) => (
-            <MenuItem key={monthName} value={index + 1}>
-              {monthName}
-            </MenuItem>
-          ))}
-        </TextField>
-        {/* The browser accepts only a whole, positive year */}
-        <TextField
-          required
-          id='report-year'
-          type='number'
-          label='Year'
-          value={year}
-          disabled={isLoading}
-          // Kept as text while typing, converted to a number on submit
-          onChange={(event) => {
-            setYear(event.target.value);
-            clearReport();
-          }}
-          slotProps={{ htmlInput: { min: 1, step: 1 } }}
-          sx={{ width: 120 }}
+        <PageTitle title='Monthly report'>
+          Every cost in one month, in the currency you choose.
+        </PageTitle>
+        {/* The month, the year and the currency */}
+        <PeriodForm
+          id='report'
+          hasMonth
+          buttonText='Show report'
+          loader={loader}
         />
-        {/* The currency of the total */}
-        <TextField
-          select
-          id='report-currency'
-          label='Currency'
-          value={currency}
-          disabled={isLoading}
-          // A new currency hides the report that used the old one
-          onChange={(event) => {
-            setCurrency(event.target.value);
-            clearReport();
-          }}
-          sx={{ minWidth: 120 }}
-        >
-          {/* One option for every supported currency */}
-          {currencies.map((currencyOption) => (
-            <MenuItem key={currencyOption} value={currencyOption}>
-              {currencyOption}
-            </MenuItem>
-          ))}
-        </TextField>
-        {/* Disabled while loading, so only one report loads at a time */}
-        <Button type='submit' variant='contained' disabled={isLoading}>
-          {isLoading ? 'Loading...' : 'Show Report'}
-        </Button>
-      </Paper>
+      </Box>
 
-      {/* An explanation, until the user asks for the first report */}
-      {report === null && errorMessage === '' && !isLoading && (
-        <Alert severity='info'>
-          Click Show Report to see the costs of the chosen month.
-        </Alert>
-      )}
-
-      {/* The error message, only when something went wrong */}
-      {errorMessage !== '' && <Alert severity='error'>{errorMessage}</Alert>}
-
-      {/* A warning when the saved rates were used instead of the server's */}
-      {ratesWarning !== '' && (
-        <Alert severity='warning' sx={{ mb: 2 }}>{ratesWarning}</Alert>
-      )}
-
-      {/* The report, titled with the month and the year it belongs to */}
-      {report !== null && (
-        <>
-          <Typography variant='h5' component='h2' gutterBottom>
-            {`${monthNames[report.month - 1]} ${String(report.year)}`}
-          </Typography>
-          {/* A month without costs gets a message instead of a table */}
-          {report.costs.length === 0 ? (
-            <Alert severity='info'>There are no costs in this month.</Alert>
-          ) : (
-            // The list of the costs, with the total in the last row
-            <ReportTable costs={report.costs} total={report.total} />
-          )}
-        </>
+      {/* An error, a warning about the rates, or an empty month */}
+      <LoadedMessages
+        errorMessage={errorMessage}
+        ratesWarning={report?.ratesWarning}
+        emptyText={report !== null && !hasCosts
+          ? `There are no costs in ${report.title}.` : ''}
+      />
+      {/* The list of the costs, with the total in the last row */}
+      {hasCosts && (
+        <Paper component='section' sx={cardStyle}>
+          <ReportTable report={report} />
+        </Paper>
       )}
     </>
   );
