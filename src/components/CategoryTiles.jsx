@@ -55,7 +55,10 @@ function CategoryTiles({ tiles, currency }) {
           </Box>
           {/* The sum of the category this month */}
           <Typography
-            sx={{ fontSize: 26, fontWeight: 600, lineHeight: 1.1 }}
+            // Smaller on a phone, so two large sums fit side by side
+            sx={{
+              fontSize: { xs: 20, sm: 26 }, fontWeight: 600, lineHeight: 1.1
+            }}
           >
             {formatMoney(sum, currency)}
           </Typography>
