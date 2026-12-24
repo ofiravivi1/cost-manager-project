@@ -12,6 +12,7 @@ import { siteColors } from '../theme.js';
 
 /*
  * CategoryTiles
+ * Draws one card for every category.
  * Parameters (props):
  *   tiles - array of { category, sum } from getHomeSummary().
  *   currency - the currency of the sums.
@@ -48,6 +49,7 @@ function CategoryTiles({ tiles, currency }) {
               alignItems: { xs: 'start', sm: 'center' }
             }}
           >
+            {/* The icon, and then the name */}
             <CategoryIcon category={category} />
             {category.name}
           </Box>

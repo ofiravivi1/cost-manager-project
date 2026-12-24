@@ -7,6 +7,7 @@
 
 /*
  * Logo
+ * Draws the logo in the size that is needed.
  * Parameters (props): size - the width and the height in pixels.
  * Returns: the JSX of the logo. Screen readers skip it, because the
  *          name of the site is always written next to it.
@@ -17,6 +18,7 @@ function Logo({ size }) {
       width={size}
       height={size}
       viewBox='0 0 32 32'
+      // Only the lines are drawn, without a fill
       fill='none'
       strokeWidth='6'
       aria-hidden='true'

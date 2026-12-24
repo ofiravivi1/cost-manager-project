@@ -45,6 +45,7 @@ export const categories = [
     color: '#A6DDF0',
     tint: '#E1F1F9',
     ink: '#2F7296',
+    // The drawing is long, so its two parts are joined
     iconPath: [
       'M12 20C5 15 3 12 3 8.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 9',
       '1.5C21 12 19 15 12 20z'
@@ -56,6 +57,7 @@ export const categories = [
     color: '#B99BDA',
     tint: '#EEE7F6',
     ink: '#7A5BA3',
+    // The drawing is long, so its two parts are joined
     iconPath: [
       'M3 7h18v3.5a1.5 1.5 0 0 0 0 3V17H3v-3.5a1.5 1.5 0 0 0',
       '0-3zM14 7v10'
@@ -75,6 +77,7 @@ export const categories = [
     color: '#C5CFD2',
     tint: '#ECF0F1',
     ink: '#5A6D72',
+    // The drawing is long, so its two parts are joined
     iconPath: [
       'M6 12a1 1 0 1 1-2 0a1 1 0 1 1 2 0M13 12a1 1 0 1 1-2 0a1 1 0',
       '1 1 2 0M20 12a1 1 0 1 1-2 0a1 1 0 1 1 2 0'

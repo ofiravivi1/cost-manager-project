@@ -7,6 +7,7 @@ import Stack from '@mui/material/Stack';
 
 /*
  * LoadedMessages
+ * Draws an error, a warning or a note about missing costs.
  * Parameters (props):
  *   errorMessage - what went wrong, or an empty string.
  *   ratesWarning - a warning about the exchange rates, or undefined.
@@ -21,6 +22,7 @@ function LoadedMessages({ errorMessage, ratesWarning, emptyText }) {
     { severity: 'info', text: emptyText }
   ].filter((message) => message.text !== '');
 
+  // Draw nothing when there is nothing to say
   if (messages.length === 0) {
     return null;
   }

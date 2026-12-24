@@ -103,6 +103,7 @@ function CategoryPieChart({ chart }) {
       <Box
         component='ul'
         sx={{
+          // Every row has its own dot, so there are no bullets
           flex: '1 1 300px', maxWidth: 480, m: 0, p: 0, listStyle: 'none'
         }}
       >
@@ -123,6 +124,7 @@ function CategoryPieChart({ chart }) {
             <Box
               component='span'
               sx={{
+                // A small circle that keeps its size
                 flex: 'none', width: 12, height: 12, borderRadius: '50%',
                 backgroundColor: findCategory(category).color
               }}

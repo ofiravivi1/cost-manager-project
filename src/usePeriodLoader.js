@@ -69,18 +69,30 @@ export function usePeriodLoader(loadPeriod) {
       }
     };
 
+    // Start loading, and forget the answer on leaving
     load();
     return () => {
       isNeeded = false;
     };
   }, [loadPeriod, request]);
 
-  // Replace one choice and keep the others
+  /*
+   * updateChoice
+   * Replaces one choice and keeps the others.
+   * Parameters: choiceName - the name of the choice, like 'year'.
+   *             choice - the new choice.
+   * Returns: nothing.
+   */
   const updateChoice = (choiceName, choice) => {
     setChoices((oldChoices) => ({ ...oldChoices, [choiceName]: choice }));
   };
 
-  // Called when the user clicks the button of the form
+  /*
+   * submit
+   * Loads the current choices, when the button of the form is clicked.
+   * Parameters: none.
+   * Returns: nothing.
+   */
   const submit = () => {
     setIsLoading(true);
     // A new object, so the same choices can be loaded again

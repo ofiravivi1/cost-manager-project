@@ -22,6 +22,7 @@ import Typography from '@mui/material/Typography';
 function Field({ id, label, options, width, inputProps, ...otherProps }) {
   return (
     <Box sx={{ width: width ?? '100%' }}>
+      {/* The label; a click on it moves to the field */}
       <Typography
         component='label'
         htmlFor={id}
@@ -40,6 +41,7 @@ function Field({ id, label, options, width, inputProps, ...otherProps }) {
         {/* A text field has no options, so nothing is drawn for it */}
         {options?.map((option) => (
           <option
+            // Every option has a different value
             key={option.value}
             value={option.value}
             disabled={option.isDisabled}

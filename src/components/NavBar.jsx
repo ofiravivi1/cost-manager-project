@@ -36,6 +36,7 @@ function NavBar({ pages, currentPageId, onSelectPage }) {
           fontSize: 20, fontWeight: 600
         }}
       >
+        {/* The drawing and the name of the site */}
         <Logo size={32} />
         Cost Manager
       </ButtonBase>

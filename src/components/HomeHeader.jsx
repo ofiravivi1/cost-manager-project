@@ -41,6 +41,7 @@ function getComparison(thisMonth, lastMonth, currency) {
 
 /*
  * HomeHeader
+ * Draws the total of this month, the currency and the button.
  * Parameters (props):
  *   summary - the object that getHomeSummary() returns.
  *   currency - the currency of the screen.
@@ -85,6 +86,7 @@ function HomeHeader({ summary, currency, onCurrencyChange, onAddCost }) {
           id='home-currency'
           label='Currency'
           width={110}
+          // Changing it converts all the sums on the screen
           options={currencyOptions}
           value={currency}
           onChange={(event) => onCurrencyChange(event.target.value)}

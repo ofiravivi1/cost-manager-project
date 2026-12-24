@@ -20,6 +20,7 @@ import { currencies } from '../rates.js';
 
 /*
  * SectionTitle
+ * Draws the title of a part of the screen, with a link next to it.
  * Parameters (props): title - the title of a part of the screen.
  *                     linkText - the text of the link next to it.
  *                     onClick - function that opens the other screen.
@@ -38,6 +39,7 @@ function SectionTitle({ title, linkText, onClick }) {
       <Link
         component='button'
         onClick={onClick}
+        // High enough to click easily, also on a phone
         sx={{ fontSize: 16, fontWeight: 600, minHeight: 44 }}
       >
         {linkText}
@@ -61,6 +63,12 @@ function HomePage({ onSelectPage }) {
 
   // Load the costs once, when the screen opens
   useEffect(() => {
+    /*
+     * load
+     * Loads the costs, or keeps the message of what went wrong.
+     * Parameters: none.
+     * Returns: a Promise that resolves when the loading is over.
+     */
     const load = async () => {
       try {
         setHome(await loadHome());
@@ -114,6 +122,7 @@ function HomePage({ onSelectPage }) {
           }}
         >
           <SectionTitle
+            // The link opens the Monthly Report screen
             title='Latest costs'
             linkText='See the full report'
             onClick={() => onSelectPage('report')}

@@ -6,6 +6,7 @@ import Box from '@mui/material/Box';
 
 /*
  * CategoryIcon
+ * Draws the icon of one category inside a colored square.
  * Parameters (props): category - an object from the categories.js list.
  * Returns: the JSX of the icon. Screen readers skip it, because the
  *          name of the category is always written next to it.
@@ -30,6 +31,7 @@ function CategoryIcon({ category }) {
         fill='none'
         stroke={category.ink}
         strokeWidth='2'
+        // Round ends make the lines look softer
         strokeLinecap='round'
         strokeLinejoin='round'
       >

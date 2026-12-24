@@ -12,6 +12,7 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import InputBase from '@mui/material/InputBase';
 import Paper from '@mui/material/Paper';
+// The buttons that choose the currency
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
@@ -25,6 +26,7 @@ import { categories } from '../categories.js';
 import { db } from '../db.js';
 import { databaseName, databaseVersion } from '../dbSettings.js';
 import { formatMoney } from '../formatMoney.js';
+// The totals of the month and the exchange rates
 import { readMonthTotals } from '../monthTotals.js';
 import { openWithLatestRates } from '../openWithLatestRates.js';
 import { currencies } from '../rates.js';
@@ -114,6 +116,12 @@ function AddCostPage() {
 
   // Get the latest exchange rates once, and calculate the totals again
   useEffect(() => {
+    /*
+     * updateRates
+     * Saves the latest rates and reads the totals again.
+     * Parameters: none.
+     * Returns: a Promise that resolves when the update is over.
+     */
     const updateRates = async () => {
       try {
         await openWithLatestRates();
@@ -203,6 +211,7 @@ function AddCostPage() {
           <Box
             sx={{
               display: 'flex', flexWrap: 'wrap', alignItems: 'end',
+              // A line under the sum, instead of a frame around it
               gap: 2.5, pb: 2, borderBottom: '2px solid #D5E1E1'
             }}
           >
@@ -221,6 +230,7 @@ function AddCostPage() {
                 type='number'
                 placeholder='0'
                 fullWidth
+                // The state keeps the sum as text while the user types
                 value={form.sum}
                 onChange={(event) => updateField('sum', event.target.value)}
                 slotProps={{ input: { min: 0, step: 0.01 } }}
@@ -248,6 +258,7 @@ function AddCostPage() {
                 backgroundColor: siteColors.ground
               }}
             >
+              {/* One button for every currency */}
               {currencies.map((currency) => (
                 <ToggleButton
                   key={currency}
@@ -280,6 +291,7 @@ function AddCostPage() {
           <Field
             id='cost-description'
             label='Description'
+            // Shown only while the field is empty
             placeholder='What was it for?'
             value={form.description}
             onChange={(event) =>

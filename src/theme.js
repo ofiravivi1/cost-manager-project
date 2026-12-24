@@ -30,7 +30,7 @@ export const theme = createTheme({
   },
   // The font is loaded in index.html; the others are used without it
   typography: {
-    fontFamily: "Figtree, system-ui, 'Segoe UI', sans-serif",
+    fontFamily: 'Figtree, system-ui, "Segoe UI", sans-serif',
     h1: { fontSize: '2.25rem', fontWeight: 600, lineHeight: 1.15 },
     h2: { fontSize: '1.375rem', fontWeight: 600, lineHeight: 1.3 },
     h3: { fontSize: '1rem', fontWeight: 600 },

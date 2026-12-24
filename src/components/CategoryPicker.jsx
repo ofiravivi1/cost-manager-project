@@ -11,6 +11,7 @@ import CategoryIcon from './CategoryIcon.jsx';
 
 /*
  * CategoryPicker
+ * Draws the buttons and marks the category that was chosen.
  * Parameters (props):
  *   selectedName - the name of the chosen category.
  *   onSelect - function called with the name of the clicked category.

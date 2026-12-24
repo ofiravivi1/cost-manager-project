@@ -96,6 +96,7 @@ function getLatestCosts(reports, convert) {
       sum: convert(cost)
     }))
   );
+  // Keep only the newest ones
   return allCosts.slice(0, latestCostsCount);
 }
 
@@ -110,6 +111,12 @@ function getLatestCosts(reports, convert) {
  *          latest costs and the numbers of the year so far.
  */
 export function getHomeSummary(reports, rates, currency) {
+  /*
+   * convert
+   * Converts one cost to the currency of the screen.
+   * Parameters: cost - a cost item of a report.
+   * Returns: the converted sum (number, not rounded).
+   */
   const convert = (cost) =>
     convertAmount(cost.sum, cost.currency, currency, rates);
   // The total of every month, in the same order as the reports
@@ -130,6 +137,7 @@ export function getHomeSummary(reports, rates, currency) {
     (highest, month) => (month.total > highest.total ? month : highest),
     thisMonth
   );
+  // Everything the Home screen shows
   return {
     thisMonth: thisMonth,
     lastMonth: lastMonth,

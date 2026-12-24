@@ -17,6 +17,7 @@ import AddCostPage from './pages/AddCostPage.jsx';
 import ReportPage from './pages/ReportPage.jsx';
 import ChartsPage from './pages/ChartsPage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
+// The colors and the font of the whole site
 import { theme } from './theme.js';
 
 // The screens of the application, in the order they appear in the menu.

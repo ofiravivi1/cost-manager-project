@@ -10,12 +10,14 @@ import { siteColors } from '../theme.js';
 
 /*
  * LatestCosts
+ * Draws one row for every cost.
  * Parameters (props):
  *   costs - array of the latest costs from getHomeSummary().
  *   currency - the currency of the sums.
  * Returns: the JSX of the list, or a message when there are no costs.
  */
 function LatestCosts({ costs, currency }) {
+  // Without costs, explain what will appear here
   if (costs.length === 0) {
     return (
       <Typography sx={{ color: 'text.secondary', py: 2 }}>

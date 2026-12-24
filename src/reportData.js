@@ -33,6 +33,7 @@ export async function loadReport({ currency, year, month }) {
     currency: cost.currency,
     convertedSum: convertAmount(cost.sum, cost.currency, currency, rates)
   }));
+  // Everything the report table needs
   return {
     title: `${monthName} ${String(report.year)}`,
     rows: rows,

@@ -15,6 +15,7 @@ import { siteColors } from '../theme.js';
 
 /*
  * AfterAddPanel
+ * Draws the totals of this month before and after the new cost.
  * Parameters (props):
  *   sum - the sum in the form (number); 0 when there is no valid sum.
  *   currency - the currency in the form.
@@ -96,6 +97,7 @@ function AfterAddPanel({ sum, currency, category, monthTotals }) {
               >
                 →
               </Box>
+              {/* The total after the cost is added */}
               <Typography sx={{ fontSize: 26, fontWeight: 600 }}>
                 {formatMoney(before + addedSum, mainCurrency)}
               </Typography>

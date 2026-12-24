@@ -12,6 +12,7 @@ import { siteColors } from '../theme.js';
 
 /*
  * RatesPanel
+ * Fetches the rates from the URL and draws them.
  * Parameters (props):
  *   ratesUrl - the URL that is used now; a new URL loads new rates.
  * Returns: the JSX of the panel.
@@ -26,6 +27,13 @@ function RatesPanel({ ratesUrl }) {
   useEffect(() => {
     // False once these rates are not needed anymore
     let isNeeded = true;
+
+    /*
+     * loadRates
+     * Fetches the rates and shows them, or shows what went wrong.
+     * Parameters: none.
+     * Returns: a Promise that resolves when the loading is over.
+     */
     const loadRates = async () => {
       let newRates = null;
       let newMessage = '';
@@ -42,6 +50,7 @@ function RatesPanel({ ratesUrl }) {
     };
     // Start loading, and forget the answer on leaving
     loadRates();
+    // React calls it when the URL changes or the screen is left
     return () => {
       isNeeded = false;
     };
@@ -82,6 +91,7 @@ function RatesPanel({ ratesUrl }) {
           >
             <span>{currency}</span>
             <Box component='span' sx={{ fontWeight: 600 }}>
+              {/* Two digits after the point are enough here */}
               {rates[currency].toFixed(2)}
             </Box>
           </Box>

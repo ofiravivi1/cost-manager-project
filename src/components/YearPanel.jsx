@@ -11,6 +11,7 @@ import { siteColors } from '../theme.js';
 
 /*
  * YearPanel
+ * Draws the total, the average and the highest month of the year.
  * Parameters (props):
  *   summary - the object that getHomeSummary() returns.
  *   currency - the currency of the sums.
@@ -23,6 +24,7 @@ function YearPanel({ summary, currency }) {
     { label: 'Spent this year', sum: yearTotal, note: '' },
     { label: 'Average month', sum: averageMonth, note: '' },
     {
+      // The note is the name of that month
       label: 'Highest month',
       sum: highestMonth.total,
       note: monthNames[highestMonth.month - 1]
