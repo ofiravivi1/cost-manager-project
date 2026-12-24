@@ -23,6 +23,7 @@ const uncoverPage = keyframes`
 
 /*
  * SplashScreen
+ * Draws the opening until its animation ends or it is clicked.
  * Parameters (props):
  *   onFinish - function called when the opening is over.
  * Returns: the JSX of the opening, which covers the whole window.
@@ -52,12 +53,14 @@ function SplashScreen({ onFinish }) {
         sx={{
           display: 'flex', flexWrap: 'wrap', alignItems: 'center',
           justifyContent: 'center', gap: 3, p: 3, fontWeight: 600,
+          // The text is smaller on a narrow screen
           fontSize: { xs: 40, sm: 56 }, letterSpacing: '-0.02em',
           animation: `${showLogo} 2s ease-out forwards`,
           // Without movement for users who asked their computer for it
           '@media (prefers-reduced-motion: reduce)': { animation: 'none' }
         }}
       >
+        {/* The logo and the name of the site */}
         <Logo size={92} />
         Cost Manager
       </Box>

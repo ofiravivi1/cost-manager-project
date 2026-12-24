@@ -21,6 +21,7 @@ const currencyOptions = currencies.map(
 
 /*
  * PeriodForm
+ * Draws the form and checks that the date is not in the future.
  * Parameters (props):
  *   id - a unique text, used for the ids of the fields.
  *   hasMonth - true when the user also chooses a month.
@@ -73,6 +74,7 @@ function PeriodForm({ id, hasMonth, buttonText, loader }) {
             id={`${id}-month`}
             label='Month'
             width={160}
+            // The 12 months; the future ones are disabled
             options={monthOptions}
             value={choices.month}
             disabled={isLoading}
@@ -89,6 +91,7 @@ function PeriodForm({ id, hasMonth, buttonText, loader }) {
           type='number'
           value={choices.year}
           disabled={isLoading}
+          // A red frame marks a wrong date
           error={periodError !== ''}
           inputProps={{
             min: 1, max: today.year, step: 1,
@@ -102,6 +105,7 @@ function PeriodForm({ id, hasMonth, buttonText, loader }) {
           id={`${id}-currency`}
           label='Currency'
           width={110}
+          // The four supported currencies
           options={currencyOptions}
           value={choices.currency}
           disabled={isLoading}

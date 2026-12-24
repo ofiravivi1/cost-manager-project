@@ -5,12 +5,13 @@
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
-import { formatWholeMoney } from '../formatMoney.js';
+import { formatMoney } from '../formatMoney.js';
 import { monthNames } from '../monthNames.js';
 import { siteColors } from '../theme.js';
 
 /*
  * YearPanel
+ * Draws the total, the average and the highest month of the year.
  * Parameters (props):
  *   summary - the object that getHomeSummary() returns.
  *   currency - the currency of the sums.
@@ -23,6 +24,7 @@ function YearPanel({ summary, currency }) {
     { label: 'Spent this year', sum: yearTotal, note: '' },
     { label: 'Average month', sum: averageMonth, note: '' },
     {
+      // The note is the name of that month
       label: 'Highest month',
       sum: highestMonth.total,
       note: monthNames[highestMonth.month - 1]
@@ -72,7 +74,7 @@ function YearPanel({ summary, currency }) {
               component='dd'
               sx={{ m: 0, fontSize: 22, fontWeight: 600 }}
             >
-              {formatWholeMoney(sum, currency)}
+              {formatMoney(sum, currency)}
             </Box>
           </Box>
         ))}

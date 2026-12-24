@@ -213,6 +213,7 @@ function SettingsPage() {
             </Button>
           </Stack>
         </Paper>
+        {/* The rates that come from the saved URL */}
         <RatesPanel ratesUrl={savedUrl} />
       </Box>
     </>

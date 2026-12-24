@@ -9,6 +9,7 @@ import { convertAmount, currencies } from '../rates.js';
 
 /*
  * RatesLine
+ * Draws the value of the chosen currency in the other ones.
  * Parameters (props):
  *   currency - the currency that was chosen on the Home screen.
  *   rates - a valid exchange rates object.
@@ -55,6 +56,7 @@ function RatesLine({ currency, rates, onOpenSettings }) {
             backgroundColor: 'white'
           }}
         >
+          {/* How much one unit of the chosen currency is */}
           {`${convertAmount(1, currency, other, rates).toFixed(2)} ${other}`}
         </Box>
       ))}

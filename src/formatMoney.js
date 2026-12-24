@@ -28,7 +28,7 @@ export function formatMoney(sum, currency) {
 /*
  * formatWholeMoney
  * Builds a short text of a sum, without digits after the point. It is
- * used where there is little space, like above the bars of a chart.
+ * used above the bars of the year chart, where there is little space.
  * Parameters: sum - the amount of money (number).
  *             currency - the currency of the sum.
  * Returns: the text of the rounded sum, for example '$1,250'.

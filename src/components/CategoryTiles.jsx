@@ -7,11 +7,12 @@ import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import CategoryIcon from './CategoryIcon.jsx';
-import { formatWholeMoney } from '../formatMoney.js';
+import { formatMoney } from '../formatMoney.js';
 import { siteColors } from '../theme.js';
 
 /*
  * CategoryTiles
+ * Draws one card for every category.
  * Parameters (props):
  *   tiles - array of { category, sum } from getHomeSummary().
  *   currency - the currency of the sums.
@@ -48,14 +49,18 @@ function CategoryTiles({ tiles, currency }) {
               alignItems: { xs: 'start', sm: 'center' }
             }}
           >
+            {/* The icon, and then the name */}
             <CategoryIcon category={category} />
             {category.name}
           </Box>
           {/* The sum of the category this month */}
           <Typography
-            sx={{ fontSize: 26, fontWeight: 600, lineHeight: 1.1 }}
+            // Smaller on a phone, so two large sums fit side by side
+            sx={{
+              fontSize: { xs: 20, sm: 26 }, fontWeight: 600, lineHeight: 1.1
+            }}
           >
-            {formatWholeMoney(sum, currency)}
+            {formatMoney(sum, currency)}
           </Typography>
           {/* The gray line is the full length, the color is the sum */}
           <Box

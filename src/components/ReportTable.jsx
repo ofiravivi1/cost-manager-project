@@ -15,6 +15,7 @@ import TableContainer from '@mui/material/TableContainer';
 import TableFooter from '@mui/material/TableFooter';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
+// The title of a column that sorts the table
 import TableSortLabel from '@mui/material/TableSortLabel';
 import Typography from '@mui/material/Typography';
 // Our own colors, money format and sorting
@@ -55,7 +56,12 @@ function ReportTable({ report }) {
   const [sortKey, setSortKey] = useState('date');
   const [order, setOrder] = useState('asc');
 
-  // Turns the current order around
+  /*
+   * reverseOrder
+   * Turns the current order around.
+   * Parameters: none.
+   * Returns: nothing.
+   */
   const reverseOrder = () => setOrder(order === 'asc' ? 'desc' : 'asc');
 
   /*
@@ -119,6 +125,7 @@ function ReportTable({ report }) {
             Sort by
           </Typography>
           <Box
+            // A native list, like in the other forms
             component='select'
             id='report-sort'
             value={sortKey}
@@ -152,6 +159,7 @@ function ReportTable({ report }) {
         <Table aria-label='Costs of the month' sx={tableStyle}>
           <TableHead>
             <TableRow>
+              {/* One title for every column */}
               {columns.map((column) => (
                 <TableCell
                   key={column.label}
@@ -213,6 +221,7 @@ function ReportTable({ report }) {
             <TableRow>
               {/* Total takes the place of the first four columns */}
               <TableCell colSpan={4} sx={totalCellStyle}>Total</TableCell>
+              {/* The total, in the currency of the report */}
               <TableCell align='right' sx={totalCellStyle}>
                 {formatMoney(total, currency)}
               </TableCell>

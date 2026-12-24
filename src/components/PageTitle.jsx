@@ -6,6 +6,7 @@ import Typography from '@mui/material/Typography';
 
 /*
  * PageTitle
+ * Draws the title of one screen.
  * Parameters (props): title - the name of the screen.
  *                     children - the explanation below the title.
  * Returns: the JSX of the title and the explanation.
