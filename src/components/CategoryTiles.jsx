@@ -7,7 +7,7 @@ import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import CategoryIcon from './CategoryIcon.jsx';
-import { formatWholeMoney } from '../formatMoney.js';
+import { formatMoney } from '../formatMoney.js';
 import { siteColors } from '../theme.js';
 
 /*
@@ -57,7 +57,7 @@ function CategoryTiles({ tiles, currency }) {
           <Typography
             sx={{ fontSize: 26, fontWeight: 600, lineHeight: 1.1 }}
           >
-            {formatWholeMoney(sum, currency)}
+            {formatMoney(sum, currency)}
           </Typography>
           {/* The gray line is the full length, the color is the sum */}
           <Box

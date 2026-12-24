@@ -7,7 +7,7 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import Field from './Field.jsx';
-import { formatWholeMoney } from '../formatMoney.js';
+import { formatMoney } from '../formatMoney.js';
 import { monthNames } from '../monthNames.js';
 import { currencies } from '../rates.js';
 
@@ -29,12 +29,13 @@ function getComparison(thisMonth, lastMonth, currency) {
   if (lastMonth.total === 0) {
     return `No costs in ${lastMonthName}`;
   }
-  const difference = Math.round(thisMonth.total - lastMonth.total);
-  if (difference === 0) {
+  const difference = thisMonth.total - lastMonth.total;
+  // Less than half a cent is written as 0, so it is not a difference
+  if (Math.abs(difference) < 0.005) {
     return `The same as ${lastMonthName}`;
   }
   // The number is always positive, and the word tells the direction
-  const differenceText = formatWholeMoney(Math.abs(difference), currency);
+  const differenceText = formatMoney(Math.abs(difference), currency);
   const directionText = difference > 0 ? 'more' : 'less';
   return `${differenceText} ${directionText} than ${lastMonthName}`;
 }
@@ -71,7 +72,7 @@ function HomeHeader({ summary, currency, onCurrencyChange, onAddCost }) {
           sx={{ fontSize: { xs: 34, sm: 50 }, letterSpacing: '-0.025em' }}
         >
           <Box component='span' sx={{ color: 'primary.main' }}>
-            {formatWholeMoney(thisMonth.total, currency)}
+            {formatMoney(thisMonth.total, currency)}
           </Box>
           {' this month'}
         </Typography>

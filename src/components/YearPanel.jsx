@@ -5,7 +5,7 @@
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
-import { formatWholeMoney } from '../formatMoney.js';
+import { formatMoney } from '../formatMoney.js';
 import { monthNames } from '../monthNames.js';
 import { siteColors } from '../theme.js';
 
@@ -74,7 +74,7 @@ function YearPanel({ summary, currency }) {
               component='dd'
               sx={{ m: 0, fontSize: 22, fontWeight: 600 }}
             >
-              {formatWholeMoney(sum, currency)}
+              {formatMoney(sum, currency)}
             </Box>
           </Box>
         ))}
